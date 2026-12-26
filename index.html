@@ -403,7 +403,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="text-sm font-semibold truncate">Saturn AI Tutor</span>
-            <span id="ai-drawer-model-pill" class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 truncate">Gemini 2.5 Flash</span>
+            <span id="ai-drawer-model-pill" class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 truncate">Gemini 3.8 Flash</span>
           </div>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Ask any study doubt</p>
         </div>
@@ -7884,9 +7884,12 @@
     const AI_API_KEY_STORAGE = 'saturn_gemini_api_key_v1';
     const AI_PREFS_STORAGE = 'saturn_ai_prefs_v1';
     const AI_MODELS = [
-      { id: 'gemini-2.5-flash',      label: 'Gemini 2.5 Flash',      desc: 'Fast, accurate & free-tier friendly (recommended)' },
-      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite', desc: 'Ultra-fast responses & highest free quota' },
-      { id: 'gemini-2.5-pro',        label: 'Gemini 2.5 Pro',        desc: 'Deeper reasoning for complex math & coding' }
+      { id: 'gemini-3.8-flash',      label: 'Gemini 3.8 Flash',      desc: 'Latest fast Flash model (recommended)' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', desc: 'Ultra-fast & highest free quota' },
+      { id: 'gemini-3.6-flash',      label: 'Gemini 3.6 Flash',      desc: 'Stable Flash model for study & tools' },
+      { id: 'gemini-flash-latest',   label: 'Gemini Flash Latest',   desc: 'Auto-tracks the newest Flash release' },
+      { id: 'gemini-helium',         label: 'Gemini Helium',         desc: 'High-speed frontier intelligence' },
+      { id: 'gemini-4-neon',         label: 'Gemini 4 Neon',         desc: 'Strongest reasoning for complex doubts' }
     ];
     const AI_TUTOR_MODES = [
       { id: 'balanced', label: 'Clear Answer',  prompt: 'Give clear, accurate, well-structured explanations tailored to a student.' },
@@ -7918,14 +7921,21 @@
     }
 
     function getAiPrefs() {
-      const def = { model: 'gemini-2.5-flash', shareContext: true, tutorMode: 'balanced' };
+      const def = { model: 'gemini-3.8-flash', shareContext: true, tutorMode: 'balanced' };
+      const legacyMap = {
+        'gemini-2.5-flash': 'gemini-3.8-flash',
+        'gemini-2.5-pro': 'gemini-3.8-flash',
+        'gemini-2.5-flash-lite': 'gemini-3.5-flash-lite'
+      };
       try {
         const raw = JSON.parse(localStorage.getItem(AI_PREFS_STORAGE));
         if (raw && typeof raw === 'object') {
+          let m = typeof raw.model === 'string' ? raw.model.trim() : '';
+          if (legacyMap[m]) m = legacyMap[m];
           return {
-            model: AI_MODELS.some(m => m.id === raw.model) ? raw.model : def.model,
+            model: m || def.model,
             shareContext: raw.shareContext !== false,
-            tutorMode: AI_TUTOR_MODES.some(m => m.id === raw.tutorMode) ? raw.tutorMode : def.tutorMode
+            tutorMode: AI_TUTOR_MODES.some(x => x.id === raw.tutorMode) ? raw.tutorMode : def.tutorMode
           };
         }
       } catch (e) { /* ignore */ }
@@ -7940,7 +7950,7 @@
 
     function getAiModelLabel(modelId) {
       const m = AI_MODELS.find(x => x.id === modelId);
-      return m ? m.label : 'Gemini 2.5 Flash';
+      return m ? m.label : (modelId || 'Gemini 3.8 Flash');
     }
 
     function loadAiChatHistory() {
@@ -8991,7 +9001,7 @@
             if (res.status === 400 || res.status === 401 || res.status === 403) {
               apiErrorMsg = `API key error (${rawMsg}). Double-check your Gemini API key in Google AI Studio.`;
             } else if (res.status === 429) {
-              apiErrorMsg = 'Rate limit reached for this key/model. Wait a few seconds or switch to Gemini 2.5 Flash-Lite in API Settings.';
+              apiErrorMsg = 'Rate limit reached for this key/model. Wait a few seconds or switch to Gemini 3.5 Flash-Lite in API Settings.';
             } else {
               apiErrorMsg = rawMsg;
             }
@@ -9093,9 +9103,13 @@
             </div>
 
             <div>
-              <label for="ai-model-select" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">Gemini Model</label>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="ai-model-select" class="text-xs font-medium text-slate-600 dark:text-slate-300">Gemini Model</label>
+                <button type="button" id="ai-fetch-models-btn" onclick="fetchAvailableGeminiModels()" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Refresh available models</button>
+              </div>
               <select id="ai-model-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 ${AI_MODELS.map(m => `<option value="${m.id}" ${prefs.model === m.id ? 'selected' : ''}>${m.label} — ${m.desc}</option>`).join('')}
+                ${AI_MODELS.some(m => m.id === prefs.model) ? '' : `<option value="${escapeHtml(prefs.model)}" selected>${escapeHtml(prefs.model)} (Saved)</option>`}
               </select>
             </div>
 
@@ -9130,6 +9144,54 @@
       btn.textContent = isPwd ? 'Hide' : 'Show';
     }
 
+    async function fetchAvailableGeminiModels() {
+      const inp = document.getElementById('ai-key-input');
+      const sel = document.getElementById('ai-model-select');
+      const status = document.getElementById('ai-test-status');
+      const btn = document.getElementById('ai-fetch-models-btn');
+      const key = (inp ? inp.value : getGeminiApiKey()).trim();
+      if (!key) {
+        if (status) {
+          status.className = 'text-xs px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300';
+          status.textContent = 'Enter your Gemini API key first to load available models.';
+        }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+      try {
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+          headers: { 'x-goog-api-key': key }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !Array.isArray(data.models)) {
+          throw new Error((data && data.error && data.error.message) || `HTTP ${res.status}`);
+        }
+        const live = data.models
+          .filter(m => m && typeof m.name === 'string' && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => ({ id: m.name.replace(/^models\//, ''), label: m.displayName || m.name.replace(/^models\//, '') }))
+          .filter(m => /^gemini-/i.test(m.id) && !/(embedding|tts|image|live|audio|robotics|computer-use)/i.test(m.id));
+        if (sel && live.length) {
+          const cur = sel.value;
+          sel.innerHTML = live.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === cur ? 'selected' : ''}>${escapeHtml(m.label)} (${escapeHtml(m.id)})</option>`).join('');
+          if (!live.some(m => m.id === cur)) {
+            const preferred = live.find(m => /flash/i.test(m.id)) || live[0];
+            if (preferred) sel.value = preferred.id;
+          }
+          if (status) {
+            status.className = 'text-xs px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+            status.textContent = `Loaded ${live.length} live Gemini models available for your key.`;
+          }
+        }
+      } catch (e) {
+        if (status) {
+          status.className = 'text-xs px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300';
+          status.textContent = `Could not load models: ${e.message || 'Network error'}`;
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Refresh available models'; }
+      }
+    }
+
     async function testGeminiApiKey() {
       const inp = document.getElementById('ai-key-input');
       const modelSel = document.getElementById('ai-model-select');
@@ -9142,7 +9204,7 @@
         status.textContent = 'Enter a Gemini API key first.';
         return;
       }
-      const model = modelSel ? modelSel.value : 'gemini-2.5-flash';
+      const model = modelSel ? modelSel.value : 'gemini-3.8-flash';
       btn.disabled = true;
       btn.textContent = 'Testing...';
       status.className = 'text-xs px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
@@ -9186,7 +9248,7 @@
     function saveAiSettingsForm(e) {
       e.preventDefault();
       const key = (document.getElementById('ai-key-input')?.value || '').trim();
-      const model = document.getElementById('ai-model-select')?.value || 'gemini-2.5-flash';
+      const model = document.getElementById('ai-model-select')?.value || 'gemini-3.8-flash';
       const shareContext = !!document.getElementById('ai-share-ctx')?.checked;
       setGeminiApiKey(key);
       saveAiPrefs({ model, shareContext });
