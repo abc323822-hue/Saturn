@@ -7960,41 +7960,511 @@
 
     function buildSaturnStudyContext() {
       const prefs = getAiPrefs();
-      if (!prefs.shareContext) return '';
-      const subjects = (state && state.studies && Array.isArray(state.studies.subjects)) ? state.studies.subjects : [];
+      if (!prefs.shareContext || !state) return '';
+      const today = getTodayKey();
+      const past7 = new Set(getPastDateKeys(7));
+      const subjects = (state.studies && Array.isArray(state.studies.subjects)) ? state.studies.subjects : [];
+      const logs = (state.studies && Array.isArray(state.studies.logs)) ? state.studies.logs : [];
       const lines = [];
-      if (aiSelectedSubjectId !== 'auto' && aiSelectedSubjectId !== 'none') {
-        const sub = subjects.find(s => s.id === aiSelectedSubjectId);
-        if (sub) {
-          const topics = (sub.topics || []).map(t => t.name).join(', ');
-          lines.push(`Focused Subject: ${sub.name}${topics ? ` (Topics: ${topics})` : ''}`);
-        }
-      } else if (aiSelectedSubjectId === 'auto' && subjects.length) {
-        const summary = subjects.slice(0, 8).map(s => {
-          const topics = (s.topics || []).slice(0, 6).map(t => t.name).join(', ');
-          return topics ? `${s.name} [${topics}]` : s.name;
-        }).join('; ');
-        lines.push(`Student's Saturn Subjects: ${summary}`);
-      }
+
+      // 1. Overall Dashboard & Study Progress
+      const todaySecs = typeof studySecondsToday === 'function' ? studySecondsToday('all') : 0;
+      const weekSecs = typeof studySecondsWeek === 'function' ? studySecondsWeek() : 0;
+      const sgoal = typeof getStudyGoalMins === 'function' ? getStudyGoalMins() : { mins: 120 };
+      const streaks = typeof getStudyStreaks === 'function' ? getStudyStreaks() : { current: 0, best: 0 };
+      const m = typeof computeMetrics === 'function' ? computeMetrics() : { completedToday: 0, totalHabits: 0, habitPct: 0, focusMinutesToday: 0 };
+      lines.push(`Today (${today}): Studied ${fmtStudyTime(todaySecs)} / daily goal ${sgoal.mins}m; Last 7 days study total: ${fmtStudyTime(weekSecs)}; Study streak: ${streaks.current}d (best ${streaks.best}d)`);
+      lines.push(`Habits today: ${m.completedToday}/${m.totalHabits} (${m.habitPct}%); Focus minutes logged today: ${m.focusMinutesToday}m; Total focus sessions: ${(state.focusSessions || []).length}`);
+
+      // 2. Focus Timer live status
       const link = typeof parseStudyLink === 'function' ? parseStudyLink() : null;
-      if (link && link.subject) {
-        lines.push(`Currently studying on Focus Timer: ${link.subject.name}${link.topic ? ' › ' + link.topic.name : ''}`);
+      const timerClock = timerState.mode === 'stopwatch' ? formatTimerClock(timerState.elapsedSeconds) : formatTimerClock(timerState.remainingSeconds);
+      lines.push(`Focus Timer: mode=${timerState.mode}, phase=${timerState.phase}, status=${timerState.isRunning ? 'running' : 'paused'}, clock=${timerClock}${link && link.subject ? ', linked=' + studyLabel(link.subject, link.topic ? link.topic.id : '') : ''}`);
+
+      // 3. Subjects, Topics & Per-Subject Study Records
+      const targetSubjects = (aiSelectedSubjectId !== 'auto' && aiSelectedSubjectId !== 'none')
+        ? subjects.filter(s => s.id === aiSelectedSubjectId)
+        : (aiSelectedSubjectId === 'none' ? [] : subjects);
+
+      if (targetSubjects.length) {
+        const subLines = targetSubjects.slice(0, 12).map(s => {
+          const sToday = logs.reduce((acc, l) => acc + (l.subjectId === s.id && l.date === today ? (l.seconds || 0) : 0), 0);
+          const sWeek = logs.reduce((acc, l) => acc + (l.subjectId === s.id && past7.has(l.date) ? (l.seconds || 0) : 0), 0);
+          const sTotal = logs.reduce((acc, l) => acc + (l.subjectId === s.id ? (l.seconds || 0) : 0), 0);
+          const topics = (s.topics || []).map(t => t.name).join(', ');
+          return `${s.name} (today ${fmtStudyTime(sToday)}, 7d ${fmtStudyTime(sWeek)}, total ${fmtStudyTime(sTotal)}${s.dailyGoalMins ? ', goal ' + s.dailyGoalMins + 'm/d' : ''}${topics ? '; topics: ' + topics : ''})`;
+        });
+        lines.push('Subjects & Study Records: ' + subLines.join(' | '));
+      } else if (!subjects.length) {
+        lines.push('Subjects: None added yet');
       }
-      if (!lines.length) return '';
-      return '\n\nStudent Study Context from Saturn:\n- ' + lines.join('\n- ');
+
+      // 4. Habits summary
+      if (Array.isArray(state.habits) && state.habits.length) {
+        const habSummary = state.habits.slice(0, 12).map(h => {
+          const doneToday = Array.isArray(h.completedDates) && h.completedDates.includes(today);
+          const st = typeof getHabitStreak === 'function' ? getHabitStreak(h) : 0;
+          return `${h.name} [${doneToday ? 'done today' : 'pending'}, ${st}d streak]`;
+        }).join('; ');
+        lines.push('Habits: ' + habSummary);
+      }
+
+      // 5. Open To-Dos
+      const openTodos = (state.todos || []).filter(t => !t.done);
+      if (openTodos.length) {
+        const todoSummary = openTodos.slice(0, 12).map(t => {
+          const sub = t.subjectId ? getStudySubject(t.subjectId) : null;
+          return `${t.text}${sub ? ' (' + sub.name + ')' : ''}${t.date ? ' [due ' + t.date + ']' : ''}`;
+        }).join('; ');
+        lines.push(`Open To-Dos (${openTodos.length}): ${todoSummary}`);
+      } else {
+        lines.push('Open To-Dos: 0');
+      }
+
+      // 6. Active Goals
+      const activeGoals = (state.goals || []).filter(g => g.status !== 'completed');
+      if (activeGoals.length) {
+        const goalSummary = activeGoals.slice(0, 8).map(g => `${g.title} (${g.progress || 0}%${g.targetDate ? ', target ' + g.targetDate : ''})`).join('; ');
+        lines.push(`Active Goals (${activeGoals.length}): ${goalSummary}`);
+      }
+
+      return '\n\nLive Saturn Dashboard & Study Records (use these exact numbers when the user asks about their progress):\n- ' + lines.join('\n- ');
     }
 
     function buildAiSystemInstruction() {
       const prefs = getAiPrefs();
       const mode = AI_TUTOR_MODES.find(m => m.id === prefs.tutorMode) || AI_TUTOR_MODES[0];
       return (
-        'You are Saturn AI Tutor, a calm, encouraging, and accurate study assistant built into the Saturn study app. ' +
-        'Help students resolve doubts in any subject (math, science, programming, history, languages, exam prep). ' +
+        'You are Saturn AI Tutor & Assistant, a calm, encouraging, and accurate study assistant built into the Saturn app. ' +
+        'You can (1) answer study doubts in any subject, (2) analyze the student\'s live Saturn dashboard, study logs, streaks, habits, to-dos, and goals, and ' +
+        '(3) directly take actions in Saturn using your available tools (adding subjects and topics/categories, setting/starting/pausing/resetting the Focus Timer, adding/completing to-dos, adding/checking habits, creating goals, updating daily targets, and navigating tabs). ' +
+        'When the user asks you to perform an action in Saturn, ALWAYS call the appropriate tool(s) immediately rather than telling them how to click manually. After the tool succeeds, confirm clearly what you did. ' +
         mode.prompt + ' ' +
-        'Keep formatting clean with short paragraphs, bullet points, or fenced code blocks where helpful. ' +
-        'If a student shares an attempt or answer, verify it carefully and point out any mistakes kindly.' +
+        'Keep formatting clean with short paragraphs, bullet points, or fenced code blocks where helpful.' +
         buildSaturnStudyContext()
       );
+    }
+
+    // ---- Gemini Function Calling Tool Declarations & Local Executors ----
+    const SATURN_AI_TOOLS = [{
+      functionDeclarations: [
+        {
+          name: 'add_subject',
+          description: 'Add a new study subject to Saturn, optionally with topics/categories inside it and a daily study goal in minutes. If the subject already exists, adds any new topics to it.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING', description: 'Subject name, e.g. Physics, Mathematics, Data Structures' },
+              topics: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Optional list of topics or categories to add inside this subject' },
+              dailyGoalMins: { type: 'INTEGER', description: 'Optional daily study goal in minutes (0-720)' }
+            },
+            required: ['name']
+          }
+        },
+        {
+          name: 'add_topic_to_subject',
+          description: 'Add one or more topics/categories inside an existing Saturn subject (or create the subject if it does not exist yet).',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              subjectName: { type: 'STRING', description: 'Name of the subject' },
+              topics: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Topic or category names to add' }
+            },
+            required: ['subjectName', 'topics']
+          }
+        },
+        {
+          name: 'set_focus_timer',
+          description: 'Set the Saturn Focus Timer to a specific duration or mode, optionally link it to a subject/topic, and start or pause it.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              minutes: { type: 'INTEGER', description: 'Focus duration in minutes (1 to 180). Uses custom timer mode when specified.' },
+              breakMinutes: { type: 'INTEGER', description: 'Optional break duration in minutes (1 to 60)' },
+              mode: { type: 'STRING', description: 'Timer mode: custom, pomodoro (25m), deep (50m), or stopwatch' },
+              subjectName: { type: 'STRING', description: 'Optional Saturn subject name to link and record study time for' },
+              topicName: { type: 'STRING', description: 'Optional topic name inside that subject' },
+              autoStart: { type: 'BOOLEAN', description: 'Whether to start the timer immediately (default true)' }
+            }
+          }
+        },
+        {
+          name: 'control_timer',
+          description: 'Start, pause, reset, or complete and log the current Saturn Focus Timer.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              action: { type: 'STRING', description: 'One of: start, pause, reset, complete_and_log' }
+            },
+            required: ['action']
+          }
+        },
+        {
+          name: 'add_todo',
+          description: 'Add a task to the Saturn To-Do list.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              text: { type: 'STRING', description: 'Task description' },
+              due: { type: 'STRING', description: 'Optional due date: today, tomorrow, none, or YYYY-MM-DD' },
+              subjectName: { type: 'STRING', description: 'Optional subject name to link this task to' }
+            },
+            required: ['text']
+          }
+        },
+        {
+          name: 'complete_todo',
+          description: 'Mark an existing open Saturn to-do task as completed by matching its text.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              textQuery: { type: 'STRING', description: 'Text or keywords of the to-do item to mark done' }
+            },
+            required: ['textQuery']
+          }
+        },
+        {
+          name: 'add_habit',
+          description: 'Add a new daily habit to Saturn.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING', description: 'Habit name' },
+              timeOfDay: { type: 'STRING', description: 'morning, afternoon, evening, or anytime' },
+              pillarId: { type: 'STRING', description: 'health, career, growth, relationships, mindfulness, or creativity' },
+              targetDaysPerWeek: { type: 'INTEGER', description: 'Target days per week (1-7, default 5)' }
+            },
+            required: ['name']
+          }
+        },
+        {
+          name: 'check_habit_today',
+          description: 'Mark a Saturn habit as completed (or uncompleted) for today.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              habitName: { type: 'STRING', description: 'Name of the habit' },
+              completed: { type: 'BOOLEAN', description: 'true to mark done today, false to unmark (default true)' }
+            },
+            required: ['habitName']
+          }
+        },
+        {
+          name: 'add_goal',
+          description: 'Add a new goal with optional milestones to Saturn.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              title: { type: 'STRING', description: 'Goal title' },
+              targetDate: { type: 'STRING', description: 'Optional target date in YYYY-MM-DD format' },
+              pillarId: { type: 'STRING', description: 'health, career, growth, relationships, mindfulness, or creativity' },
+              milestones: { type: 'ARRAY', items: { type: 'STRING' }, description: 'Optional milestone steps' }
+            },
+            required: ['title']
+          }
+        },
+        {
+          name: 'update_daily_targets',
+          description: 'Update daily study, focus, or water targets in Saturn Settings.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              studyGoalMins: { type: 'INTEGER', description: 'Daily study target in minutes (10-900)' },
+              focusGoalMins: { type: 'INTEGER', description: 'Daily focus target in minutes (10-900)' },
+              waterGoal: { type: 'INTEGER', description: 'Daily water target in glasses (1-20)' }
+            }
+          }
+        },
+        {
+          name: 'navigate_to_tab',
+          description: 'Switch the visible Saturn screen to a specific tab.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              tab: { type: 'STRING', description: 'One of: dashboard, studies, focus, tasks, rooms, habits, goals, journal, wellness, pillars, analytics, ai' }
+            },
+            required: ['tab']
+          }
+        }
+      ]
+    }];
+
+    function findSubjectByNameFuzzy(name) {
+      if (!name || !state.studies || !Array.isArray(state.studies.subjects)) return null;
+      const q = String(name).trim().toLowerCase();
+      return state.studies.subjects.find(s => s.name.toLowerCase() === q)
+        || state.studies.subjects.find(s => s.name.toLowerCase().includes(q) || q.includes(s.name.toLowerCase()))
+        || null;
+    }
+
+    function executeSaturnAiTool(name, args) {
+      const a = args && typeof args === 'object' ? args : {};
+      ensureExtras(state);
+
+      if (name === 'add_subject') {
+        const subName = String(a.name || '').trim().slice(0, 60);
+        if (!subName) return { ok: false, error: 'Subject name is required.' };
+        const topicList = Array.isArray(a.topics) ? a.topics.map(t => String(t || '').trim().slice(0, 60)).filter(Boolean) : [];
+        const goal = a.dailyGoalMins != null ? Math.max(0, Math.min(720, parseInt(a.dailyGoalMins, 10) || 0)) : 0;
+
+        let sub = findSubjectByNameFuzzy(subName);
+        if (sub && sub.name.toLowerCase() === subName.toLowerCase()) {
+          const added = [];
+          topicList.forEach(tn => {
+            if (!sub.topics.some(t => t.name.toLowerCase() === tn.toLowerCase())) {
+              sub.topics.push({ id: newStudyId('t'), name: tn });
+              added.push(tn);
+            }
+          });
+          if (a.dailyGoalMins != null) sub.dailyGoalMins = goal;
+          saveState();
+          renderCurrentView();
+          const summary = added.length
+            ? `Added topics (${added.join(', ')}) to "${sub.name}"`
+            : `Updated subject "${sub.name}"`;
+          showToast(summary);
+          return { ok: true, summary, subject: sub.name, addedTopics: added };
+        }
+
+        const color = STUDY_COLORS[state.studies.subjects.length % STUDY_COLORS.length];
+        sub = {
+          id: newStudyId('s'),
+          name: subName,
+          color,
+          dailyGoalMins: goal,
+          topics: topicList.map(tn => ({ id: newStudyId('t'), name: tn }))
+        };
+        state.studies.subjects.push(sub);
+        saveState();
+        renderCurrentView();
+        const summary = topicList.length
+          ? `Added subject "${sub.name}" with topics: ${topicList.join(', ')}`
+          : `Added subject "${sub.name}"`;
+        showToast(summary);
+        return { ok: true, summary, subject: sub.name, topics: topicList };
+      }
+
+      if (name === 'add_topic_to_subject') {
+        const subName = String(a.subjectName || '').trim().slice(0, 60);
+        const topicList = Array.isArray(a.topics) ? a.topics.map(t => String(t || '').trim().slice(0, 60)).filter(Boolean) : [];
+        if (!subName || !topicList.length) return { ok: false, error: 'Both subjectName and at least one topic are required.' };
+
+        let sub = findSubjectByNameFuzzy(subName);
+        let createdSub = false;
+        if (!sub) {
+          sub = {
+            id: newStudyId('s'),
+            name: subName,
+            color: STUDY_COLORS[state.studies.subjects.length % STUDY_COLORS.length],
+            dailyGoalMins: 0,
+            topics: []
+          };
+          state.studies.subjects.push(sub);
+          createdSub = true;
+        }
+        const added = [];
+        topicList.forEach(tn => {
+          if (!sub.topics.some(t => t.name.toLowerCase() === tn.toLowerCase())) {
+            sub.topics.push({ id: newStudyId('t'), name: tn });
+            added.push(tn);
+          }
+        });
+        saveState();
+        renderCurrentView();
+        const summary = createdSub
+          ? `Created "${sub.name}" and added: ${added.join(', ')}`
+          : (added.length ? `Added ${added.join(', ')} to "${sub.name}"` : `Topics already exist in "${sub.name}"`);
+        showToast(summary);
+        return { ok: true, summary, subject: sub.name, addedTopics: added };
+      }
+
+      if (name === 'set_focus_timer') {
+        const mins = a.minutes != null ? Math.max(1, Math.min(180, parseInt(a.minutes, 10) || 25)) : null;
+        const brk = a.breakMinutes != null ? Math.max(1, Math.min(60, parseInt(a.breakMinutes, 10) || 5)) : timerState.customBreakMins;
+        let mode = String(a.mode || '').toLowerCase();
+        if (!['custom', 'pomodoro', 'deep', 'stopwatch'].includes(mode)) {
+          mode = mins != null ? 'custom' : 'pomodoro';
+        }
+
+        pauseTimer();
+        endStudyRun();
+        if (mins != null) {
+          timerState.customFocusMins = mins;
+          timerState.customBreakMins = brk;
+          mode = 'custom';
+        }
+        timerState.mode = mode;
+        timerState.phase = 'focus';
+        timerState.elapsedSeconds = 0;
+        timerState.totalSeconds = getPhaseDurationSeconds();
+        timerState.remainingSeconds = timerState.totalSeconds;
+
+        let linkedLabel = '';
+        if (a.subjectName) {
+          const sub = findSubjectByNameFuzzy(a.subjectName);
+          if (sub) {
+            let tid = '';
+            if (a.topicName) {
+              const tq = String(a.topicName).trim().toLowerCase();
+              const topic = (sub.topics || []).find(t => t.name.toLowerCase() === tq || t.name.toLowerCase().includes(tq));
+              if (topic) tid = topic.id;
+            }
+            timerState.linkedValue = 'study:' + sub.id + (tid ? ':' + tid : '');
+            state.studies.last = { subjectId: sub.id, topicId: tid };
+            linkedLabel = studyLabel(sub, tid);
+          }
+        }
+
+        const shouldStart = a.autoStart !== false;
+        if (shouldStart) startTimer();
+        roomOnTimerChange();
+        saveState();
+        updateTimerDOM();
+        renderCurrentView();
+        const durLabel = mode === 'stopwatch' ? 'Stopwatch' : `${Math.round(timerState.totalSeconds / 60)} min (${mode})`;
+        const summary = `Timer set to ${durLabel}${linkedLabel ? ' for ' + linkedLabel : ''}${shouldStart ? ' — started' : ' — ready'}`;
+        showToast(summary);
+        return { ok: true, summary, mode, durationMinutes: Math.round(timerState.totalSeconds / 60), running: timerState.isRunning, linked: linkedLabel || null };
+      }
+
+      if (name === 'control_timer') {
+        const act = String(a.action || '').toLowerCase();
+        if (act === 'start') {
+          startTimer();
+          return { ok: true, summary: 'Started Focus Timer' };
+        }
+        if (act === 'pause') {
+          pauseTimer();
+          return { ok: true, summary: 'Paused Focus Timer' };
+        }
+        if (act === 'reset') {
+          resetTimer();
+          renderCurrentView();
+          return { ok: true, summary: 'Reset Focus Timer' };
+        }
+        if (act === 'complete_and_log') {
+          completeFocusSession(true);
+          return { ok: true, summary: 'Completed and logged focus session' };
+        }
+        return { ok: false, error: `Unknown timer action: ${act}` };
+      }
+
+      if (name === 'add_todo') {
+        const text = String(a.text || '').trim().slice(0, 120);
+        if (!text) return { ok: false, error: 'Task text is required.' };
+        let due = '';
+        const dRaw = String(a.due || 'today').trim().toLowerCase();
+        if (dRaw === 'today') due = getTodayKey();
+        else if (dRaw === 'tomorrow') due = shiftDateKey(getTodayKey(), 1);
+        else if (/^\d{4}-\d{2}-\d{2}$/.test(dRaw)) due = dRaw;
+        const sub = a.subjectName ? findSubjectByNameFuzzy(a.subjectName) : null;
+        state.todos.unshift({
+          id: newStudyId('td'),
+          text,
+          subjectId: sub ? sub.id : '',
+          date: due,
+          done: false,
+          createdAt: getTodayKey()
+        });
+        saveState();
+        renderCurrentView();
+        const summary = `Added to-do: "${text}"${sub ? ' (' + sub.name + ')' : ''}`;
+        showToast(summary);
+        return { ok: true, summary };
+      }
+
+      if (name === 'complete_todo') {
+        const q = String(a.textQuery || '').trim().toLowerCase();
+        const match = (state.todos || []).find(t => !t.done && t.text.toLowerCase().includes(q));
+        if (!match) return { ok: false, error: `Could not find an open to-do matching "${a.textQuery}".` };
+        toggleTodo(match.id);
+        return { ok: true, summary: `Completed to-do: "${match.text}"` };
+      }
+
+      if (name === 'add_habit') {
+        const hName = String(a.name || '').trim().slice(0, 60);
+        if (!hName) return { ok: false, error: 'Habit name is required.' };
+        const pillarId = PILLAR_META[a.pillarId] ? a.pillarId : 'growth';
+        const timeOfDay = TIME_SLOTS[a.timeOfDay] ? a.timeOfDay : 'anytime';
+        const target = Math.max(1, Math.min(7, parseInt(a.targetDaysPerWeek, 10) || 5));
+        state.habits.push({ id: 'h_' + Date.now(), name: hName, pillarId, timeOfDay, target, completedDates: [] });
+        saveState();
+        renderCurrentView();
+        const summary = `Added habit "${hName}" (${target}d/week)`;
+        showToast(summary);
+        return { ok: true, summary };
+      }
+
+      if (name === 'check_habit_today') {
+        const q = String(a.habitName || '').trim().toLowerCase();
+        const h = (state.habits || []).find(x => x.name.toLowerCase() === q)
+          || (state.habits || []).find(x => x.name.toLowerCase().includes(q));
+        if (!h) return { ok: false, error: `Could not find habit "${a.habitName}".` };
+        const today = getTodayKey();
+        const wantDone = a.completed !== false;
+        const isDone = h.completedDates.includes(today);
+        if (wantDone && !isDone) h.completedDates.push(today);
+        else if (!wantDone && isDone) h.completedDates = h.completedDates.filter(d => d !== today);
+        saveState();
+        renderCurrentView();
+        const summary = wantDone ? `Checked off habit "${h.name}" for today` : `Unchecked habit "${h.name}" for today`;
+        showToast(summary);
+        return { ok: true, summary };
+      }
+
+      if (name === 'add_goal') {
+        const title = String(a.title || '').trim().slice(0, 100);
+        if (!title) return { ok: false, error: 'Goal title is required.' };
+        const pillarId = PILLAR_META[a.pillarId] ? a.pillarId : 'growth';
+        const targetDate = (a.targetDate && /^\d{4}-\d{2}-\d{2}$/.test(a.targetDate)) ? a.targetDate : shiftDateKey(getTodayKey(), 30);
+        const ms = Array.isArray(a.milestones) ? a.milestones.map(t => String(t || '').trim()).filter(Boolean) : [];
+        state.goals.unshift({
+          id: 'g_' + Date.now(),
+          title,
+          pillarId,
+          targetDate,
+          status: 'active',
+          progress: 0,
+          milestones: ms.map((text, idx) => ({ id: 'm_' + Date.now() + '_' + idx, text, done: false }))
+        });
+        saveState();
+        renderCurrentView();
+        const summary = `Created goal "${title}"${ms.length ? ` (${ms.length} milestones)` : ''}`;
+        showToast(summary);
+        return { ok: true, summary };
+      }
+
+      if (name === 'update_daily_targets') {
+        const changed = [];
+        if (a.studyGoalMins != null) {
+          state.settings.studyGoalMins = Math.max(10, Math.min(900, parseInt(a.studyGoalMins, 10) || 120));
+          changed.push(`Study: ${state.settings.studyGoalMins}m`);
+        }
+        if (a.focusGoalMins != null) {
+          state.settings.focusGoalMins = Math.max(10, Math.min(900, parseInt(a.focusGoalMins, 10) || 60));
+          changed.push(`Focus: ${state.settings.focusGoalMins}m`);
+        }
+        if (a.waterGoal != null) {
+          state.settings.waterGoal = Math.max(1, Math.min(20, parseInt(a.waterGoal, 10) || 8));
+          changed.push(`Water: ${state.settings.waterGoal} glasses`);
+        }
+        if (!changed.length) return { ok: false, error: 'No target values provided.' };
+        saveState();
+        renderCurrentView();
+        const summary = `Updated daily targets (${changed.join(', ')})`;
+        showToast(summary);
+        return { ok: true, summary };
+      }
+
+      if (name === 'navigate_to_tab') {
+        const tab = String(a.tab || '').toLowerCase();
+        if (!NAV_ITEMS.some(n => n.id === tab)) return { ok: false, error: `Unknown tab "${tab}".` };
+        switchTab(tab);
+        const label = NAV_ITEMS.find(n => n.id === tab).label;
+        return { ok: true, summary: `Opened ${label}` };
+      }
+
+      return { ok: false, error: `Unknown tool: ${name}` };
     }
 
     function renderAiMarkdown(raw) {
@@ -8130,8 +8600,8 @@
         prompts.push(`Explain ${topic} step by step`);
         prompts.push(`Quiz me with 3 questions on ${first.name}`);
       }
-      prompts.push('Help me solve a tricky math or science doubt step by step');
-      prompts.push('Create a 1-page quick revision cheat sheet for my exam');
+      prompts.push('How is my study progress this week?');
+      prompts.push('Add Physics with topics Optics and Mechanics, and set a 45-min timer');
       return prompts.slice(0, 4);
     }
 
@@ -8241,6 +8711,10 @@
             blocks.push(`
               <div class="flex justify-start">
                 <div class="max-w-[92%] px-4 py-3 rounded-2xl rounded-bl-md bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-2">
+                  ${Array.isArray(m.actions) && m.actions.length ? `
+                    <div class="flex flex-wrap gap-1.5 pb-1">
+                      ${m.actions.map(act => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">✓ ${escapeHtml(act)}</span>`).join('')}
+                    </div>` : ''}
                   <div class="ai-md text-slate-800 dark:text-slate-100">${renderAiMarkdown(m.text)}</div>
                   <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400">
                     <span>${escapeHtml(m.modelLabel || 'Saturn AI')}</span>
@@ -8483,47 +8957,88 @@
       aiAbortController = new AbortController();
 
       // Prepare last 24 non-error messages for multi-turn context
-      const historyForApi = msgs
+      const apiContents = msgs
         .filter(m => !m.error)
         .slice(-24)
         .map(m => ({ role: m.role, parts: [{ text: m.text }] }));
 
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey
-          },
-          signal: aiAbortController.signal,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: buildAiSystemInstruction() }] },
-            contents: historyForApi,
-            generationConfig: {
-              temperature: 0.65,
-              maxOutputTokens: 2048
-            }
-          })
-        });
+      const executedActions = [];
+      let finalReply = '';
+      let apiErrorMsg = '';
 
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          const apiMsg = data && data.error && data.error.message ? data.error.message : `HTTP ${res.status}`;
-          let friendly = apiMsg;
-          if (res.status === 400 || res.status === 401 || res.status === 403) {
-            friendly = `API key error (${apiMsg}). Double-check your Gemini API key in Google AI Studio.`;
-          } else if (res.status === 429) {
-            friendly = 'Rate limit reached for this key/model. Wait a few seconds or switch to Gemini 2.5 Flash-Lite in API Settings.';
+      try {
+        for (let step = 0; step < 5; step++) {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey
+            },
+            signal: aiAbortController.signal,
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: buildAiSystemInstruction() }] },
+              contents: apiContents,
+              tools: SATURN_AI_TOOLS,
+              generationConfig: {
+                temperature: 0.65,
+                maxOutputTokens: 2048
+              }
+            })
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const rawMsg = data && data.error && data.error.message ? data.error.message : `HTTP ${res.status}`;
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              apiErrorMsg = `API key error (${rawMsg}). Double-check your Gemini API key in Google AI Studio.`;
+            } else if (res.status === 429) {
+              apiErrorMsg = 'Rate limit reached for this key/model. Wait a few seconds or switch to Gemini 2.5 Flash-Lite in API Settings.';
+            } else {
+              apiErrorMsg = rawMsg;
+            }
+            break;
           }
-          msgs.push({ role: 'model', error: true, text: friendly, ts: Date.now() });
+
+          const candContent = data && data.candidates && data.candidates[0] && data.candidates[0].content;
+          const parts = candContent && Array.isArray(candContent.parts) ? candContent.parts : [];
+          const fnCalls = parts.filter(p => p && p.functionCall);
+          const textReply = parts.map(p => (p && p.text) || '').join('').trim();
+
+          if (fnCalls.length) {
+            // Append the model's functionCall turn verbatim
+            apiContents.push({ role: 'model', parts });
+            const fnResponses = fnCalls.map(p => {
+              const call = p.functionCall;
+              const result = executeSaturnAiTool(call.name, call.args || {});
+              if (result && result.ok && result.summary) executedActions.push(result.summary);
+              return {
+                functionResponse: {
+                  name: call.name,
+                  response: result
+                }
+              };
+            });
+            apiContents.push({ role: 'user', parts: fnResponses });
+            if (textReply) finalReply = textReply;
+            continue;
+          }
+
+          finalReply = textReply;
+          break;
+        }
+
+        if (apiErrorMsg) {
+          msgs.push({ role: 'model', error: true, text: apiErrorMsg, ts: Date.now() });
+        } else if (finalReply || executedActions.length) {
+          msgs.push({
+            role: 'model',
+            text: finalReply || ('Done! ' + executedActions.join('. ') + '.'),
+            actions: executedActions,
+            modelLabel,
+            ts: Date.now()
+          });
         } else {
-          const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-          const reply = Array.isArray(parts) ? parts.map(p => p.text || '').join('').trim() : '';
-          if (reply) {
-            msgs.push({ role: 'model', text: reply, modelLabel, ts: Date.now() });
-          } else {
-            msgs.push({ role: 'model', error: true, text: 'Gemini returned an empty response. Try rephrasing your doubt.', ts: Date.now() });
-          }
+          msgs.push({ role: 'model', error: true, text: 'Gemini returned an empty response. Try rephrasing your request.', ts: Date.now() });
         }
       } catch (err) {
         if (err && err.name === 'AbortError') {
@@ -8587,7 +9102,7 @@
 
             <label class="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
               <input id="ai-share-ctx" type="checkbox" ${prefs.shareContext ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
-              <span>Share my Saturn subjects & active focus topic with the AI<br><span class="text-slate-400">Helps the tutor tailor explanations and practice questions to what you are studying.</span></span>
+              <span>Share my Saturn dashboard & study records with the AI<br><span class="text-slate-400">Lets the AI answer questions about your study hours, streaks, subjects, habits, to-dos, and goals.</span></span>
             </label>
 
             <div id="ai-test-status" class="hidden text-xs px-3 py-2 rounded-xl"></div>
