@@ -197,9 +197,68 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+
+    /* ---- Saturn AI Tutor ---- */
+    .ai-md { font-size: 0.875rem; line-height: 1.6; word-break: break-word; }
+    .ai-md p { margin-bottom: 0.55rem; }
+    .ai-md p:last-child { margin-bottom: 0; }
+    .ai-md h1, .ai-md h2, .ai-md h3 { font-weight: 700; margin: 0.75rem 0 0.35rem; line-height: 1.3; }
+    .ai-md h1 { font-size: 1.05rem; }
+    .ai-md h2 { font-size: 0.98rem; }
+    .ai-md h3 { font-size: 0.92rem; }
+    .ai-md ul, .ai-md ol { margin: 0.45rem 0 0.6rem 1.25rem; }
+    .ai-md ul { list-style-type: disc; }
+    .ai-md ol { list-style-type: decimal; }
+    .ai-md li { margin-bottom: 0.2rem; }
+    .ai-md blockquote { border-left: 3px solid rgba(99, 102, 241, 0.5); padding-left: 0.75rem; margin: 0.5rem 0; opacity: 0.9; font-style: italic; }
+    .ai-md code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.8em; padding: 0.12rem 0.35rem; border-radius: 0.375rem; background: rgba(99, 102, 241, 0.12); }
+    html.dark .ai-md code { background: rgba(244, 213, 138, 0.14); color: #f7e3b0; }
+    .ai-md pre { position: relative; margin: 0.6rem 0; padding: 0.75rem 0.9rem; border-radius: 0.75rem; overflow-x: auto; background: #0f172a; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.18); }
+    .ai-md pre code { background: transparent; padding: 0; color: inherit; font-size: 0.78rem; line-height: 1.5; }
+    .ai-dot { display: inline-block; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; animation: aiBounce 1.2s infinite ease-in-out both; }
+    .ai-dot:nth-child(2) { animation-delay: 0.16s; }
+    .ai-dot:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes aiBounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500/20">
+
+  <!-- Saturn Passcode Lock Gate (blocks access until unlocked once per device) -->
+  <div id="passcode-gate" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-[#0a0b1a] text-slate-100" style="background: radial-gradient(circle at 20% 20%, rgba(99,102,241,0.22), transparent 45%), radial-gradient(circle at 80% 80%, rgba(226,169,63,0.18), transparent 45%), #0a0b1a;">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900/90 border border-amber-200/15 shadow-2xl backdrop-blur-xl p-7 space-y-5">
+      <div class="text-center space-y-2.5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/25 to-amber-500/25 border border-amber-300/25 flex items-center justify-center shadow-lg">
+          <svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">Saturn Private Access</h1>
+          <p class="text-xs text-slate-400 mt-1">Enter the passcode once to unlock this workspace on your device.</p>
+        </div>
+      </div>
+
+      <form onsubmit="submitPasscodeGate(event)" class="space-y-3.5">
+        <div>
+          <label for="passcode-gate-input" class="block text-[11px] font-medium text-slate-400 mb-1.5">Passcode</label>
+          <div class="flex items-center gap-2">
+            <input id="passcode-gate-input" type="password" autocomplete="current-password" placeholder="Enter passcode"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-700 bg-slate-800/80 text-white text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400/70" />
+            <button type="button" id="passcode-vis-btn" onclick="togglePasscodeGateVis()" class="px-3 py-2.5 rounded-xl border border-slate-700 bg-slate-800/70 hover:bg-slate-800 text-xs font-medium text-slate-300 transition-colors">Show</button>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input id="passcode-remember" type="checkbox" checked class="rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-indigo-500" />
+          <span>Remember this device (unlock once)</span>
+        </label>
+
+        <div id="passcode-gate-error" class="hidden text-xs px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200"></div>
+
+        <button id="passcode-unlock-btn" type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-amber-500 hover:brightness-110 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all">
+          Unlock Saturn
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- App Shell -->
   <div class="flex h-screen overflow-hidden">
@@ -282,6 +341,7 @@
 
         <div class="flex items-center gap-1.5 mb-2">
           <button type="button" onclick="openShortcutsModal()" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">⌨ Shortcuts <kbd class="px-1 rounded bg-slate-200/70 dark:bg-slate-700 text-[10px]">?</kbd></button>
+          <button type="button" onclick="lockSaturnApp()" title="Lock Saturn with passcode" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">🔒 Lock</button>
           <button type="button" id="install-btn" onclick="installApp()" class="hidden flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors">⬇ Install app</button>
         </div>
 
@@ -320,7 +380,72 @@
   </div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-20 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Floating Saturn AI Tutor Button -->
+  <button id="ai-fab" type="button" onclick="toggleAiDrawer()" aria-label="Open Saturn AI Tutor" title="Ask Saturn AI Tutor (A)"
+    class="fixed bottom-5 right-5 z-40 group flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-amber-500 hover:brightness-110 text-white shadow-lg shadow-indigo-500/30 transition-all duration-200 hover:-translate-y-0.5 active:scale-95">
+    <span class="relative flex items-center justify-center w-5 h-5">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/></svg>
+      <span id="ai-fab-dot" class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-300 ring-2 ring-indigo-600 hidden"></span>
+    </span>
+    <span class="text-xs font-semibold tracking-wide hidden sm:inline">Ask AI</span>
+  </button>
+
+  <!-- Floating Saturn AI Chat Drawer -->
+  <div id="ai-drawer" class="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:bottom-5 sm:right-5 z-40 hidden flex-col w-full sm:w-[420px] h-[82vh] sm:h-[min(640px,82vh)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
+    <!-- Drawer Header -->
+    <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-900/95 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-amber-500 flex items-center justify-center text-white shrink-0 shadow-xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-semibold truncate">Saturn AI Tutor</span>
+            <span id="ai-drawer-model-pill" class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 truncate">Gemini 2.5 Flash</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Ask any study doubt</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="openAiFullTab()" title="Expand to full AI Tutor tab" aria-label="Expand to full view" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>
+        </button>
+        <button type="button" onclick="openAiSettingsModal()" title="Gemini API Key & Settings" aria-label="AI settings" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </button>
+        <button type="button" onclick="clearAiChat()" title="Clear chat" aria-label="Clear chat" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+        </button>
+        <button type="button" onclick="toggleAiDrawer(false)" title="Close" aria-label="Close AI drawer" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Drawer Context / Mode Strip -->
+    <div id="ai-drawer-controls" class="px-3.5 py-2 border-b border-slate-200/60 dark:border-slate-800/80 flex items-center gap-2 text-xs bg-white/70 dark:bg-slate-900/70 shrink-0">
+      <!-- Populated dynamically -->
+    </div>
+
+    <!-- Drawer Messages -->
+    <div id="ai-drawer-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-slate-50/40 dark:bg-slate-950/30">
+      <!-- Rendered via JS -->
+    </div>
+
+    <!-- Drawer Composer -->
+    <form onsubmit="submitAiPrompt(event, 'drawer')" class="p-3 border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      <div class="flex items-end gap-2">
+        <textarea id="ai-drawer-input" rows="1" placeholder="Ask a study doubt... (Enter to send)"
+          onkeydown="handleAiTextareaKeydown(event, 'drawer')" oninput="autoResizeAiTextarea(this)"
+          class="flex-1 resize-none max-h-32 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <button id="ai-drawer-send-btn" type="submit" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shrink-0">
+          Send
+        </button>
+      </div>
+    </form>
+  </div>
 
   <!-- Reusable Modal Container -->
   <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4">
@@ -449,6 +574,7 @@
       { id: 'focus',     group: 'STUDY', label: 'Focus Timer', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>' },
       { id: 'tasks',     group: 'STUDY', label: 'To-Do', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M8.25 4.5h7.5A2.25 2.25 0 0118 6.75v12A2.25 2.25 0 0115.75 21h-7.5A2.25 2.25 0 016 18.75v-12A2.25 2.25 0 018.25 4.5z"/>' },
       { id: 'rooms',     group: 'STUDY', label: 'Study Rooms', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>' },
+      { id: 'ai',        group: 'STUDY', label: 'AI Tutor', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/>' },
       { id: 'habits',    group: 'LIFE & HABITS', label: 'Daily Habits', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>' },
       { id: 'goals',     group: 'LIFE & HABITS', label: 'Goals & Milestones', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0l2.77-.693a9 9 0 016.208.682l.108.054a9 9 0 006.086.71l3.114-.732a48.524 48.524 0 01-.005-10.499l-3.11.732a9 9 0 01-6.085-.711l-.108-.054a9 9 0 00-6.208-.682L3 4.5M3 15V4.5"/>' },
       { id: 'journal',   group: 'LIFE & HABITS', label: 'Journal & Mood', icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"/>' },
@@ -1471,7 +1597,7 @@
         return;
       }
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-      if (document.getElementById('welcome-overlay')) return;
+      if (isPasscodeGateLocked() || document.getElementById('welcome-overlay')) return;
       const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
       if (!isTyping && (e.key === 'f' || e.key === 'F') && !timerState.focusModeOpen) {
         e.preventDefault();
@@ -2236,6 +2362,13 @@
                 class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
               <span>Pop out a mini timer when I switch tabs<br><span class="text-slate-400">Only while a timer is running. Chrome needs audio playing (try an ambient sound) and may ask permission once. The “Mini timer” button always works.</span></span>
             </label>
+            <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/20 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-semibold text-indigo-900 dark:text-indigo-200">✨ Saturn AI Tutor (Gemini API)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">${getGeminiApiKey() ? 'API key configured · ' + getAiModelLabel(getAiPrefs().model) : 'Add your free Gemini API key to ask doubts'}</div>
+              </div>
+              <button type="button" onclick="openAiSettingsModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shrink-0">Configure</button>
+            </div>
             <div class="flex justify-end gap-2 pt-2">
               <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
               <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white">Save</button>
@@ -2520,17 +2653,18 @@
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-      if (document.getElementById('welcome-overlay')) return;
+      if (isPasscodeGateLocked() || document.getElementById('welcome-overlay')) return;
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
       const overlay = document.getElementById('modal-overlay');
       const modalOpen = overlay && !overlay.classList.contains('hidden');
-      if (e.key === 'Escape') { if (modalOpen && !timerState.focusModeOpen) closeModal(); return; }
+      if (e.key === 'Escape') { if (modalOpen && !timerState.focusModeOpen) closeModal(); else if (aiDrawerOpen) toggleAiDrawer(false); return; }
       if (modalOpen) return;
       const k = e.key.toLowerCase();
       if (e.key === '?') { e.preventDefault(); openShortcutsModal(); }
       else if (k === 's') { e.preventDefault(); quickStartStudy(); }
       else if (k === 'p') { e.preventDefault(); toggleTimerStartPause(); }
       else if (k === 'm') { e.preventDefault(); togglePip(); }
+      else if (k === 'a') { e.preventDefault(); toggleAiDrawer(); }
       else if (/^[0-9]$/.test(e.key)) {
         const item = NAV_ITEMS[e.key === '0' ? 9 : Number(e.key) - 1];
         if (item) switchTab(item.id);
@@ -5598,9 +5732,11 @@
       else if (activeTab === 'tasks') renderTasks(container);
       else if (activeTab === 'wellness') renderWellness(container);
       else if (activeTab === 'rooms') renderRooms(container);
+      else if (activeTab === 'ai') renderAiTutorView(container);
 
       afterViewRender();
       updateTimerDOM();
+      syncAiFloatingUi();
     }
 
     // =========================================================================
@@ -7743,12 +7879,1041 @@
     }
 
     // =========================================================================
+    // 3J. SATURN AI TUTOR (GEMINI API) — FLOATING DRAWER, FULL TAB & SETTINGS
+    // =========================================================================
+    const AI_API_KEY_STORAGE = 'saturn_gemini_api_key_v1';
+    const AI_PREFS_STORAGE = 'saturn_ai_prefs_v1';
+    const AI_MODELS = [
+      { id: 'gemini-2.5-flash',      label: 'Gemini 2.5 Flash',      desc: 'Fast, accurate & free-tier friendly (recommended)' },
+      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite', desc: 'Ultra-fast responses & highest free quota' },
+      { id: 'gemini-2.5-pro',        label: 'Gemini 2.5 Pro',        desc: 'Deeper reasoning for complex math & coding' }
+    ];
+    const AI_TUTOR_MODES = [
+      { id: 'balanced', label: 'Clear Answer',  prompt: 'Give clear, accurate, well-structured explanations tailored to a student.' },
+      { id: 'steps',    label: 'Step-by-Step',  prompt: 'Break every solution down into numbered steps, explaining why each step works before giving the final answer.' },
+      { id: 'simple',   label: 'Explain Simply', prompt: 'Explain concepts using simple everyday analogies and plain language first, then connect to formal terms.' },
+      { id: 'quiz',     label: 'Quiz Me',       prompt: 'Act as an interactive tutor: ask 1-3 focused practice questions, wait for the student to try, or grade their answer with gentle hints.' }
+    ];
+
+    let aiDrawerOpen = false;
+    let aiBusy = false;
+    let aiAbortController = null;
+    let aiSelectedSubjectId = 'auto';
+
+    function profileAiChatKey() {
+      const p = activeProfile();
+      return p && !p.primary ? 'saturn_ai_chat_' + p.id : 'saturn_ai_chat_v1';
+    }
+
+    function getGeminiApiKey() {
+      try { return (localStorage.getItem(AI_API_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+    }
+
+    function setGeminiApiKey(key) {
+      try {
+        const clean = String(key || '').trim();
+        if (clean) localStorage.setItem(AI_API_KEY_STORAGE, clean);
+        else localStorage.removeItem(AI_API_KEY_STORAGE);
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function getAiPrefs() {
+      const def = { model: 'gemini-2.5-flash', shareContext: true, tutorMode: 'balanced' };
+      try {
+        const raw = JSON.parse(localStorage.getItem(AI_PREFS_STORAGE));
+        if (raw && typeof raw === 'object') {
+          return {
+            model: AI_MODELS.some(m => m.id === raw.model) ? raw.model : def.model,
+            shareContext: raw.shareContext !== false,
+            tutorMode: AI_TUTOR_MODES.some(m => m.id === raw.tutorMode) ? raw.tutorMode : def.tutorMode
+          };
+        }
+      } catch (e) { /* ignore */ }
+      return def;
+    }
+
+    function saveAiPrefs(next) {
+      const merged = { ...getAiPrefs(), ...next };
+      try { localStorage.setItem(AI_PREFS_STORAGE, JSON.stringify(merged)); } catch (e) { /* ignore */ }
+      return merged;
+    }
+
+    function getAiModelLabel(modelId) {
+      const m = AI_MODELS.find(x => x.id === modelId);
+      return m ? m.label : 'Gemini 2.5 Flash';
+    }
+
+    function loadAiChatHistory() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(profileAiChatKey()));
+        if (Array.isArray(arr)) return arr.filter(m => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string');
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+
+    function saveAiChatHistory(messages) {
+      try {
+        const trimmed = messages.slice(-60);
+        localStorage.setItem(profileAiChatKey(), JSON.stringify(trimmed));
+      } catch (e) { /* ignore */ }
+    }
+
+    function buildSaturnStudyContext() {
+      const prefs = getAiPrefs();
+      if (!prefs.shareContext) return '';
+      const subjects = (state && state.studies && Array.isArray(state.studies.subjects)) ? state.studies.subjects : [];
+      const lines = [];
+      if (aiSelectedSubjectId !== 'auto' && aiSelectedSubjectId !== 'none') {
+        const sub = subjects.find(s => s.id === aiSelectedSubjectId);
+        if (sub) {
+          const topics = (sub.topics || []).map(t => t.name).join(', ');
+          lines.push(`Focused Subject: ${sub.name}${topics ? ` (Topics: ${topics})` : ''}`);
+        }
+      } else if (aiSelectedSubjectId === 'auto' && subjects.length) {
+        const summary = subjects.slice(0, 8).map(s => {
+          const topics = (s.topics || []).slice(0, 6).map(t => t.name).join(', ');
+          return topics ? `${s.name} [${topics}]` : s.name;
+        }).join('; ');
+        lines.push(`Student's Saturn Subjects: ${summary}`);
+      }
+      const link = typeof parseStudyLink === 'function' ? parseStudyLink() : null;
+      if (link && link.subject) {
+        lines.push(`Currently studying on Focus Timer: ${link.subject.name}${link.topic ? ' › ' + link.topic.name : ''}`);
+      }
+      if (!lines.length) return '';
+      return '\n\nStudent Study Context from Saturn:\n- ' + lines.join('\n- ');
+    }
+
+    function buildAiSystemInstruction() {
+      const prefs = getAiPrefs();
+      const mode = AI_TUTOR_MODES.find(m => m.id === prefs.tutorMode) || AI_TUTOR_MODES[0];
+      return (
+        'You are Saturn AI Tutor, a calm, encouraging, and accurate study assistant built into the Saturn study app. ' +
+        'Help students resolve doubts in any subject (math, science, programming, history, languages, exam prep). ' +
+        mode.prompt + ' ' +
+        'Keep formatting clean with short paragraphs, bullet points, or fenced code blocks where helpful. ' +
+        'If a student shares an attempt or answer, verify it carefully and point out any mistakes kindly.' +
+        buildSaturnStudyContext()
+      );
+    }
+
+    function renderAiMarkdown(raw) {
+      if (!raw) return '';
+      const codeBlocks = [];
+      let text = String(raw).replace(/\r\n/g, '\n');
+
+      // Extract fenced code blocks before escaping HTML
+      text = text.replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        const safeCode = escapeHtml(code.replace(/\n$/, ''));
+        const safeLang = escapeHtml(lang || 'code');
+        codeBlocks.push(
+          `<pre><div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400 mb-1.5 pb-1 border-b border-slate-700/70"><span>${safeLang}</span><button type="button" onclick="copyAiCodeBlock(this)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 normal-case font-medium">Copy</button></div><code>${safeCode}</code></pre>`
+        );
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+
+      text = escapeHtml(text);
+
+      // Inline formatting helper
+      const inlineFmt = (s) => s
+        .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+      const lines = text.split('\n');
+      const out = [];
+      let listType = null;
+
+      const closeList = () => {
+        if (listType) { out.push(listType === 'ol' ? '</ol>' : '</ul>'); listType = null; }
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        if (!trimmed) { closeList(); continue; }
+
+        if (/^@@CODEBLOCK_\d+@@$/.test(trimmed)) {
+          closeList();
+          out.push(trimmed);
+          continue;
+        }
+        if (/^###\s+/.test(trimmed)) {
+          closeList();
+          out.push(`<h3>${inlineFmt(trimmed.replace(/^###\s+/, ''))}</h3>`);
+          continue;
+        }
+        if (/^##\s+/.test(trimmed)) {
+          closeList();
+          out.push(`<h2>${inlineFmt(trimmed.replace(/^##\s+/, ''))}</h2>`);
+          continue;
+        }
+        if (/^#\s+/.test(trimmed)) {
+          closeList();
+          out.push(`<h1>${inlineFmt(trimmed.replace(/^#\s+/, ''))}</h1>`);
+          continue;
+        }
+        if (/^&gt;\s?/.test(trimmed)) {
+          closeList();
+          out.push(`<blockquote>${inlineFmt(trimmed.replace(/^&gt;\s?/, ''))}</blockquote>`);
+          continue;
+        }
+        if (/^[-*]\s+/.test(trimmed)) {
+          if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
+          out.push(`<li>${inlineFmt(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+          continue;
+        }
+        if (/^\d+\.\s+/.test(trimmed)) {
+          if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
+          out.push(`<li>${inlineFmt(trimmed.replace(/^\d+\.\s+/, ''))}</li>`);
+          continue;
+        }
+        closeList();
+        out.push(`<p>${inlineFmt(trimmed)}</p>`);
+      }
+      closeList();
+
+      let htmlOut = out.join('');
+      codeBlocks.forEach((block, idx) => {
+        htmlOut = htmlOut.replace(`@@CODEBLOCK_${idx}@@`, block);
+      });
+      return htmlOut;
+    }
+
+    function copyAiText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard')).catch(() => fallbackCopyAi(text));
+      } else {
+        fallbackCopyAi(text);
+      }
+    }
+
+    function fallbackCopyAi(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Copied to clipboard');
+      } catch (e) {
+        showToast('Could not copy text');
+      }
+    }
+
+    function copyAiCodeBlock(btn) {
+      const pre = btn.closest('pre');
+      const code = pre ? pre.querySelector('code') : null;
+      if (code) copyAiText(code.textContent || '');
+    }
+
+    function copyAiMessageByIndex(idx) {
+      const msgs = loadAiChatHistory();
+      if (msgs[idx]) copyAiText(msgs[idx].text);
+    }
+
+    function getAiStarterPrompts() {
+      const subjects = (state && state.studies && Array.isArray(state.studies.subjects)) ? state.studies.subjects : [];
+      const link = typeof parseStudyLink === 'function' ? parseStudyLink() : null;
+      const prompts = [];
+      if (link && link.subject) {
+        const label = link.topic ? `${link.topic.name} (${link.subject.name})` : link.subject.name;
+        prompts.push(`Explain ${label} simply with an example`);
+        prompts.push(`Give me 3 quick practice questions on ${label}`);
+      } else if (subjects.length) {
+        const first = subjects[0];
+        const topic = first.topics && first.topics[0] ? first.topics[0].name : first.name;
+        prompts.push(`Explain ${topic} step by step`);
+        prompts.push(`Quiz me with 3 questions on ${first.name}`);
+      }
+      prompts.push('Help me solve a tricky math or science doubt step by step');
+      prompts.push('Create a 1-page quick revision cheat sheet for my exam');
+      return prompts.slice(0, 4);
+    }
+
+    function aiControlsBarHtml(compact) {
+      const prefs = getAiPrefs();
+      const subjects = (state && state.studies && Array.isArray(state.studies.subjects)) ? state.studies.subjects : [];
+      const subOpts = [
+        `<option value="auto" ${aiSelectedSubjectId === 'auto' ? 'selected' : ''}>Context: Auto (${subjects.length} subjects)</option>`,
+        ...subjects.map(s => `<option value="${escapeHtml(s.id)}" ${aiSelectedSubjectId === s.id ? 'selected' : ''}>Subject: ${escapeHtml(s.name)}</option>`),
+        `<option value="none" ${aiSelectedSubjectId === 'none' ? 'selected' : ''}>Context: General</option>`
+      ].join('');
+
+      const modeOpts = AI_TUTOR_MODES.map(m =>
+        `<option value="${m.id}" ${prefs.tutorMode === m.id ? 'selected' : ''}>Mode: ${m.label}</option>`
+      ).join('');
+
+      return `
+        <select onchange="setAiSubjectContext(this.value)" aria-label="Study context"
+          class="${compact ? 'flex-1 min-w-0 text-[11px] px-2 py-1' : 'text-xs px-3 py-1.5'} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          ${subOpts}
+        </select>
+        <select onchange="setAiTutorMode(this.value)" aria-label="Tutor mode"
+          class="${compact ? 'flex-1 min-w-0 text-[11px] px-2 py-1' : 'text-xs px-3 py-1.5'} rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          ${modeOpts}
+        </select>
+      `;
+    }
+
+    function setAiSubjectContext(val) {
+      aiSelectedSubjectId = val || 'auto';
+      renderAiAllSurfaces();
+    }
+
+    function setAiTutorMode(modeId) {
+      saveAiPrefs({ tutorMode: modeId });
+      renderAiAllSurfaces();
+    }
+
+    function aiMessagesListHtml(surface) {
+      const hasKey = !!getGeminiApiKey();
+      const msgs = loadAiChatHistory();
+      const blocks = [];
+
+      if (!hasKey) {
+        blocks.push(`
+          <div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <span class="text-base leading-none mt-0.5">🔑</span>
+              <div class="text-xs text-amber-950 dark:text-amber-200 space-y-1">
+                <div class="font-semibold">Connect your free Gemini API key</div>
+                <p class="text-amber-800/90 dark:text-amber-300/85 leading-relaxed">Paste your key from Google AI Studio once. It stays privately in this browser and is never exported or synced.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <button type="button" onclick="openAiSettingsModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+                Add Gemini API Key
+              </button>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-500/20 text-xs font-medium transition-colors">
+                Get free key ↗
+              </a>
+            </div>
+          </div>
+        `);
+      }
+
+      if (!msgs.length) {
+        const starters = getAiStarterPrompts();
+        blocks.push(`
+          <div class="py-5 px-2 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-indigo-500/15 to-amber-500/20 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-amber-300">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/></svg>
+            </div>
+            <div class="space-y-1">
+              <h3 class="text-sm font-semibold">Ask Saturn AI anything</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">Stuck on a concept, formula, or code bug? Ask your doubt and get a clear step-by-step explanation.</p>
+            </div>
+            <div class="grid grid-cols-1 ${surface === 'tab' ? 'sm:grid-cols-2' : ''} gap-2 text-left pt-1">
+              ${starters.map(q => `
+                <button type="button" onclick="useAiStarterPrompt(${JSON.stringify(q).replace(/"/g, '&quot;')}, '${surface}')"
+                  class="p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900/80 hover:border-indigo-400 dark:hover:border-indigo-500/60 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 text-xs text-slate-700 dark:text-slate-300 transition-all">
+                  ${escapeHtml(q)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `);
+      } else {
+        msgs.forEach((m, idx) => {
+          const isUser = m.role === 'user';
+          if (isUser) {
+            blocks.push(`
+              <div class="flex justify-end">
+                <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-md bg-indigo-600 text-white text-sm leading-relaxed whitespace-pre-wrap shadow-xs">${escapeHtml(m.text)}</div>
+              </div>
+            `);
+          } else if (m.error) {
+            blocks.push(`
+              <div class="flex justify-start">
+                <div class="max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-bl-md bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 space-y-2">
+                  <div class="font-semibold">Couldn't reach Gemini</div>
+                  <p class="leading-relaxed">${escapeHtml(m.text)}</p>
+                  <button type="button" onclick="openAiSettingsModal()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-medium">Check API Settings</button>
+                </div>
+              </div>
+            `);
+          } else {
+            blocks.push(`
+              <div class="flex justify-start">
+                <div class="max-w-[92%] px-4 py-3 rounded-2xl rounded-bl-md bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-2">
+                  <div class="ai-md text-slate-800 dark:text-slate-100">${renderAiMarkdown(m.text)}</div>
+                  <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80 text-[10px] text-slate-400">
+                    <span>${escapeHtml(m.modelLabel || 'Saturn AI')}</span>
+                    <button type="button" onclick="copyAiMessageByIndex(${idx})" class="hover:text-indigo-500 dark:hover:text-indigo-400 font-medium transition-colors">Copy</button>
+                  </div>
+                </div>
+              </div>
+            `);
+          }
+        });
+      }
+
+      if (aiBusy) {
+        blocks.push(`
+          <div class="flex justify-start">
+            <div class="px-4 py-3 rounded-2xl rounded-bl-md bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-2 text-xs text-indigo-600 dark:text-amber-300">
+              <span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>
+              <span class="ml-1 text-slate-500 dark:text-slate-400">Thinking...</span>
+            </div>
+          </div>
+        `);
+      }
+
+      return blocks.join('');
+    }
+
+    function scrollAiContainerToBottom(el) {
+      if (!el) return;
+      requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    }
+
+    function updateAiSendButtons() {
+      ['drawer', 'tab'].forEach(surface => {
+        const btn = document.getElementById(`ai-${surface}-send-btn`);
+        if (!btn) return;
+        if (aiBusy) {
+          btn.textContent = 'Stop';
+          btn.type = 'button';
+          btn.onclick = stopAiGeneration;
+          btn.className = 'px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors shrink-0';
+        } else {
+          btn.textContent = 'Send';
+          btn.type = 'submit';
+          btn.onclick = null;
+          btn.className = 'px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shrink-0';
+        }
+      });
+    }
+
+    function renderAiAllSurfaces() {
+      const prefs = getAiPrefs();
+      const modelLabel = getAiModelLabel(prefs.model);
+
+      // Update floating drawer
+      const drawerModel = document.getElementById('ai-drawer-model-pill');
+      if (drawerModel) drawerModel.textContent = modelLabel;
+      const drawerControls = document.getElementById('ai-drawer-controls');
+      if (drawerControls) drawerControls.innerHTML = aiControlsBarHtml(true);
+      const drawerMsgs = document.getElementById('ai-drawer-messages');
+      if (drawerMsgs) {
+        drawerMsgs.innerHTML = aiMessagesListHtml('drawer');
+        scrollAiContainerToBottom(drawerMsgs);
+      }
+
+      // Update full tab if active
+      const tabModel = document.getElementById('ai-tab-model-pill');
+      if (tabModel) tabModel.textContent = modelLabel;
+      const tabControls = document.getElementById('ai-tab-controls');
+      if (tabControls) tabControls.innerHTML = aiControlsBarHtml(false);
+      const tabMsgs = document.getElementById('ai-tab-messages');
+      if (tabMsgs) {
+        tabMsgs.innerHTML = aiMessagesListHtml('tab');
+        scrollAiContainerToBottom(tabMsgs);
+      }
+
+      updateAiSendButtons();
+      syncAiFloatingUi();
+    }
+
+    function syncAiFloatingUi() {
+      const fab = document.getElementById('ai-fab');
+      const drawer = document.getElementById('ai-drawer');
+      const dot = document.getElementById('ai-fab-dot');
+      const onAiTab = activeTab === 'ai';
+      if (dot) dot.classList.toggle('hidden', !getGeminiApiKey());
+      if (onAiTab) {
+        aiDrawerOpen = false;
+        if (fab) fab.classList.add('hidden');
+        if (drawer) { drawer.classList.add('hidden'); drawer.classList.remove('flex'); }
+      } else {
+        if (fab) fab.classList.toggle('hidden', aiDrawerOpen);
+        if (drawer) {
+          drawer.classList.toggle('hidden', !aiDrawerOpen);
+          drawer.classList.toggle('flex', aiDrawerOpen);
+        }
+      }
+    }
+
+    function toggleAiDrawer(force) {
+      if (activeTab === 'ai') {
+        const ta = document.getElementById('ai-tab-input');
+        if (ta) ta.focus();
+        return;
+      }
+      aiDrawerOpen = typeof force === 'boolean' ? force : !aiDrawerOpen;
+      syncAiFloatingUi();
+      if (aiDrawerOpen) {
+        renderAiAllSurfaces();
+        const ta = document.getElementById('ai-drawer-input');
+        if (ta) setTimeout(() => ta.focus(), 60);
+      }
+    }
+
+    function openAiFullTab() {
+      aiDrawerOpen = false;
+      switchTab('ai');
+    }
+
+    function renderAiTutorView(container) {
+      const prefs = getAiPrefs();
+      const hasKey = !!getGeminiApiKey();
+      container.innerHTML = `
+        <div class="view-section flex flex-col h-[calc(100vh-5.5rem)] md:h-[calc(100vh-4rem)] max-w-4xl mx-auto">
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 shrink-0">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h1 class="text-2xl font-bold tracking-tight">AI Tutor</h1>
+                <span id="ai-tab-model-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">${escapeHtml(getAiModelLabel(prefs.model))}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${hasKey ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'}">${hasKey ? '● Ready' : '○ Key needed'}</span>
+              </div>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Ask any study doubt, verify your steps, or generate quick quizzes.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openAiSettingsModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium transition-colors flex items-center gap-1.5">
+                <span>🔑</span><span>API Settings</span>
+              </button>
+              <button type="button" onclick="clearAiChat()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium transition-colors">
+                New Chat
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Chat Card -->
+          <div class="flex-1 min-h-0 flex flex-col bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
+            <!-- Context & Tutor Mode Strip -->
+            <div id="ai-tab-controls" class="px-4 py-2.5 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center gap-2 bg-slate-50/70 dark:bg-slate-900/80 shrink-0">
+            </div>
+
+            <!-- Message Stream -->
+            <div id="ai-tab-messages" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-4 bg-slate-50/30 dark:bg-slate-950/25">
+            </div>
+
+            <!-- Composer -->
+            <form onsubmit="submitAiPrompt(event, 'tab')" class="p-3.5 sm:p-4 border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+              <div class="flex items-end gap-2.5">
+                <textarea id="ai-tab-input" rows="1" placeholder="Type your doubt here... (Enter to send, Shift+Enter for new line)"
+                  onkeydown="handleAiTextareaKeydown(event, 'tab')" oninput="autoResizeAiTextarea(this)"
+                  class="flex-1 resize-none max-h-40 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                <button id="ai-tab-send-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shrink-0">
+                  Send
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      renderAiAllSurfaces();
+    }
+
+    function autoResizeAiTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 150) + 'px';
+    }
+
+    function handleAiTextareaKeydown(e, surface) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (!aiBusy) submitAiPrompt(e, surface);
+      }
+    }
+
+    function useAiStarterPrompt(promptText, surface) {
+      const input = document.getElementById(`ai-${surface}-input`);
+      if (input) {
+        input.value = promptText;
+        autoResizeAiTextarea(input);
+        if (getGeminiApiKey()) {
+          sendAiMessage(promptText, surface);
+        } else {
+          input.focus();
+          openAiSettingsModal();
+        }
+      }
+    }
+
+    function submitAiPrompt(e, surface) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (aiBusy) return;
+      const input = document.getElementById(`ai-${surface}-input`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      input.style.height = 'auto';
+      sendAiMessage(text, surface);
+    }
+
+    function stopAiGeneration() {
+      if (aiAbortController) {
+        try { aiAbortController.abort(); } catch (e) { /* ignore */ }
+      }
+    }
+
+    async function sendAiMessage(userText, surface) {
+      const apiKey = getGeminiApiKey();
+      const msgs = loadAiChatHistory();
+      msgs.push({ role: 'user', text: userText, ts: Date.now() });
+
+      if (!apiKey) {
+        msgs.push({
+          role: 'model',
+          error: true,
+          text: 'Please add your free Gemini API key in AI Settings first so I can answer your doubt.',
+          ts: Date.now()
+        });
+        saveAiChatHistory(msgs);
+        renderAiAllSurfaces();
+        return;
+      }
+
+      saveAiChatHistory(msgs);
+      aiBusy = true;
+      renderAiAllSurfaces();
+
+      const prefs = getAiPrefs();
+      const model = prefs.model;
+      const modelLabel = getAiModelLabel(model);
+      aiAbortController = new AbortController();
+
+      // Prepare last 24 non-error messages for multi-turn context
+      const historyForApi = msgs
+        .filter(m => !m.error)
+        .slice(-24)
+        .map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          signal: aiAbortController.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: buildAiSystemInstruction() }] },
+            contents: historyForApi,
+            generationConfig: {
+              temperature: 0.65,
+              maxOutputTokens: 2048
+            }
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const apiMsg = data && data.error && data.error.message ? data.error.message : `HTTP ${res.status}`;
+          let friendly = apiMsg;
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            friendly = `API key error (${apiMsg}). Double-check your Gemini API key in Google AI Studio.`;
+          } else if (res.status === 429) {
+            friendly = 'Rate limit reached for this key/model. Wait a few seconds or switch to Gemini 2.5 Flash-Lite in API Settings.';
+          }
+          msgs.push({ role: 'model', error: true, text: friendly, ts: Date.now() });
+        } else {
+          const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+          const reply = Array.isArray(parts) ? parts.map(p => p.text || '').join('').trim() : '';
+          if (reply) {
+            msgs.push({ role: 'model', text: reply, modelLabel, ts: Date.now() });
+          } else {
+            msgs.push({ role: 'model', error: true, text: 'Gemini returned an empty response. Try rephrasing your doubt.', ts: Date.now() });
+          }
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          msgs.push({ role: 'model', text: '_Response stopped._', modelLabel, ts: Date.now() });
+        } else {
+          msgs.push({
+            role: 'model',
+            error: true,
+            text: 'Network error while contacting Gemini API. Check your internet connection and try again.',
+            ts: Date.now()
+          });
+        }
+      } finally {
+        aiBusy = false;
+        aiAbortController = null;
+        saveAiChatHistory(msgs);
+        renderAiAllSurfaces();
+        const nextInput = document.getElementById(`ai-${surface}-input`);
+        if (nextInput) nextInput.focus();
+      }
+    }
+
+    function clearAiChat() {
+      if (aiBusy) stopAiGeneration();
+      saveAiChatHistory([]);
+      renderAiAllSurfaces();
+      showToast('AI chat cleared');
+    }
+
+    function openAiSettingsModal() {
+      const currentKey = getGeminiApiKey();
+      const prefs = getAiPrefs();
+      openModal(`
+        <div class="p-6 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-semibold">Saturn AI Tutor Settings</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Powered by the Google Gemini API directly from your browser.</p>
+            </div>
+          </div>
+          <form onsubmit="saveAiSettingsForm(event)" class="space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="ai-key-input" class="text-xs font-medium text-slate-600 dark:text-slate-300">Gemini API Key</label>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Get a free key ↗</a>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="ai-key-input" type="password" autocomplete="off" spellcheck="false" value="${escapeHtml(currentKey)}" placeholder="AIza..."
+                  class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button type="button" onclick="toggleAiKeyVisibility()" id="ai-key-vis-btn" class="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Show</button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">Stored only in this browser's localStorage — never included in JSON exports or cloud sync.</p>
+            </div>
+
+            <div>
+              <label for="ai-model-select" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">Gemini Model</label>
+              <select id="ai-model-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                ${AI_MODELS.map(m => `<option value="${m.id}" ${prefs.model === m.id ? 'selected' : ''}>${m.label} — ${m.desc}</option>`).join('')}
+              </select>
+            </div>
+
+            <label class="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input id="ai-share-ctx" type="checkbox" ${prefs.shareContext ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
+              <span>Share my Saturn subjects & active focus topic with the AI<br><span class="text-slate-400">Helps the tutor tailor explanations and practice questions to what you are studying.</span></span>
+            </label>
+
+            <div id="ai-test-status" class="hidden text-xs px-3 py-2 rounded-xl"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="testGeminiApiKey()" id="ai-test-btn" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Test Key</button>
+                ${currentKey ? '<button type="button" onclick="removeGeminiApiKey()" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10">Remove Key</button>' : ''}
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white">Save</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function toggleAiKeyVisibility() {
+      const inp = document.getElementById('ai-key-input');
+      const btn = document.getElementById('ai-key-vis-btn');
+      if (!inp || !btn) return;
+      const isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      btn.textContent = isPwd ? 'Hide' : 'Show';
+    }
+
+    async function testGeminiApiKey() {
+      const inp = document.getElementById('ai-key-input');
+      const modelSel = document.getElementById('ai-model-select');
+      const status = document.getElementById('ai-test-status');
+      const btn = document.getElementById('ai-test-btn');
+      if (!inp || !status || !btn) return;
+      const key = inp.value.trim();
+      if (!key) {
+        status.className = 'text-xs px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300';
+        status.textContent = 'Enter a Gemini API key first.';
+        return;
+      }
+      const model = modelSel ? modelSel.value : 'gemini-2.5-flash';
+      btn.disabled = true;
+      btn.textContent = 'Testing...';
+      status.className = 'text-xs px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      status.textContent = `Testing connection to ${getAiModelLabel(model)}...`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
+            generationConfig: { maxOutputTokens: 16 }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          status.className = 'text-xs px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300';
+          status.textContent = `Connected! ${getAiModelLabel(model)} is ready to answer doubts.`;
+        } else {
+          const msg = data && data.error && data.error.message ? data.error.message : `HTTP ${res.status}`;
+          status.className = 'text-xs px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300';
+          status.textContent = `Connection failed: ${msg}`;
+        }
+      } catch (e) {
+        status.className = 'text-xs px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300';
+        status.textContent = 'Network error. Please check your internet connection.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Test Key';
+      }
+    }
+
+    function removeGeminiApiKey() {
+      setGeminiApiKey('');
+      closeModal();
+      showToast('Gemini API key removed');
+      renderAiAllSurfaces();
+      if (activeTab === 'ai') renderCurrentView();
+    }
+
+    function saveAiSettingsForm(e) {
+      e.preventDefault();
+      const key = (document.getElementById('ai-key-input')?.value || '').trim();
+      const model = document.getElementById('ai-model-select')?.value || 'gemini-2.5-flash';
+      const shareContext = !!document.getElementById('ai-share-ctx')?.checked;
+      setGeminiApiKey(key);
+      saveAiPrefs({ model, shareContext });
+      closeModal();
+      showToast(key ? 'Saturn AI Tutor settings saved' : 'AI preferences saved (no API key set)');
+      renderAiAllSurfaces();
+      if (activeTab === 'ai') renderCurrentView();
+    }
+
+    function initAiTutor() {
+      renderAiAllSurfaces();
+    }
+
+    // =========================================================================
+    // 3K. SATURN PASSCODE GATE (UNLOCK ONCE PER DEVICE)
+    // =========================================================================
+    // To change your passcode: either set SATURN_CUSTOM_PASSCODE below (e.g. 'my-secret'),
+    // OR generate a SHA-256 hash inside Settings -> Site Passcode Gate -> Manage and paste it into SATURN_PASSCODE_HASH.
+    const SATURN_PASSCODE_HASH = '2f377c252633932827dccc27bf467462a4ea26174cef5bb323f9cfd0f531d9d3'; // Default passcode: saturn2026
+    const SATURN_CUSTOM_PASSCODE = '';
+    const SATURN_PASSCODE_STORAGE = 'saturn_passcode_auth_v1';
+
+    let passcodeFailCount = 0;
+    let passcodeCooldownUntil = 0;
+    let passcodeCooldownTimer = null;
+
+    // Pure-JS SHA-256 so passcode hashing works everywhere (https, localhost, file://, sandbox)
+    function sha256Hex(str) {
+      const utf8 = unescape(encodeURIComponent(String(str)));
+      const words = [];
+      for (let i = 0; i < utf8.length; i++) {
+        words[i >> 2] |= utf8.charCodeAt(i) << ((3 - (i & 3)) * 8);
+      }
+      const bitLen = utf8.length * 8;
+      words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+      words[(((bitLen + 64) >> 9) << 4) + 15] = bitLen;
+
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+      ];
+      let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const W = new Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+      for (let i = 0; i < words.length; i += 16) {
+        for (let t = 0; t < 16; t++) W[t] = words[i + t] | 0;
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr(W[t - 15], 7) ^ rotr(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+          const s1 = rotr(W[t - 2], 17) ^ rotr(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+          W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ ((~e) & g);
+          const t1 = (h + S1 + ch + K[t] + W[t]) | 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) | 0;
+          h = g; g = f; f = e; e = (d + t1) | 0;
+          d = c; c = b; b = a; a = (t1 + t2) | 0;
+        }
+        H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+        H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+      }
+      return H.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    function getActivePasscodeHash() {
+      return SATURN_CUSTOM_PASSCODE ? sha256Hex(SATURN_CUSTOM_PASSCODE) : SATURN_PASSCODE_HASH;
+    }
+
+    function isPasscodeGateLocked() {
+      const gate = document.getElementById('passcode-gate');
+      return !!(gate && !gate.classList.contains('hidden'));
+    }
+
+    function checkStoredPasscodeUnlock() {
+      const expected = getActivePasscodeHash();
+      try {
+        const ls = localStorage.getItem(SATURN_PASSCODE_STORAGE);
+        if (ls === expected) return true;
+      } catch (e) { /* ignore */ }
+      try {
+        const ss = sessionStorage.getItem(SATURN_PASSCODE_STORAGE);
+        if (ss === expected) return true;
+      } catch (e) { /* ignore */ }
+      return false;
+    }
+
+    function setPasscodeGateVisible(visible) {
+      const gate = document.getElementById('passcode-gate');
+      if (!gate) return;
+      gate.classList.toggle('hidden', !visible);
+      gate.classList.toggle('flex', visible);
+      if (visible) {
+        const inp = document.getElementById('passcode-gate-input');
+        if (inp) { inp.value = ''; setTimeout(() => inp.focus(), 50); }
+      }
+    }
+
+    function initPasscodeGate() {
+      if (checkStoredPasscodeUnlock()) {
+        setPasscodeGateVisible(false);
+      } else {
+        setPasscodeGateVisible(true);
+      }
+    }
+
+    function togglePasscodeGateVis() {
+      const inp = document.getElementById('passcode-gate-input');
+      const btn = document.getElementById('passcode-vis-btn');
+      if (!inp || !btn) return;
+      const isPwd = inp.type === 'password';
+      inp.type = isPwd ? 'text' : 'password';
+      btn.textContent = isPwd ? 'Hide' : 'Show';
+    }
+
+    function showPasscodeError(msg) {
+      const el = document.getElementById('passcode-gate-error');
+      if (!el) return;
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.textContent = msg;
+    }
+
+    function submitPasscodeGate(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const now = Date.now();
+      if (now < passcodeCooldownUntil) {
+        const secs = Math.ceil((passcodeCooldownUntil - now) / 1000);
+        showPasscodeError(`Too many attempts. Try again in ${secs}s.`);
+        return;
+      }
+      const inp = document.getElementById('passcode-gate-input');
+      const remember = !!document.getElementById('passcode-remember')?.checked;
+      const entered = (inp ? inp.value : '').trim();
+      if (!entered) {
+        showPasscodeError('Please enter the passcode.');
+        return;
+      }
+
+      const enteredHash = sha256Hex(entered);
+      const expected = getActivePasscodeHash();
+      if (enteredHash === expected) {
+        passcodeFailCount = 0;
+        showPasscodeError('');
+        try {
+          if (remember) localStorage.setItem(SATURN_PASSCODE_STORAGE, expected);
+          else sessionStorage.setItem(SATURN_PASSCODE_STORAGE, expected);
+        } catch (err) { /* ignore */ }
+        setPasscodeGateVisible(false);
+        showToast('Saturn unlocked');
+      } else {
+        passcodeFailCount += 1;
+        if (passcodeFailCount >= 5) {
+          passcodeFailCount = 0;
+          passcodeCooldownUntil = Date.now() + 15000;
+          clearInterval(passcodeCooldownTimer);
+          passcodeCooldownTimer = setInterval(() => {
+            const left = Math.ceil((passcodeCooldownUntil - Date.now()) / 1000);
+            if (left <= 0) {
+              clearInterval(passcodeCooldownTimer);
+              showPasscodeError('');
+            } else {
+              showPasscodeError(`Too many incorrect attempts. Try again in ${left}s.`);
+            }
+          }, 500);
+          showPasscodeError('Too many incorrect attempts. Try again in 15s.');
+        } else {
+          showPasscodeError(`Incorrect passcode (${5 - passcodeFailCount} attempts left).`);
+        }
+        if (inp) { inp.select(); inp.focus(); }
+      }
+    }
+
+    function lockSaturnApp() {
+      try { localStorage.removeItem(SATURN_PASSCODE_STORAGE); } catch (e) { /* ignore */ }
+      try { sessionStorage.removeItem(SATURN_PASSCODE_STORAGE); } catch (e) { /* ignore */ }
+      toggleAiDrawer(false);
+      closeModal();
+      setPasscodeGateVisible(true);
+    }
+
+    function openPasscodeHelperModal() {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <div>
+            <h3 class="text-lg font-semibold">Site Passcode Gate</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Visitors must enter your passcode once per browser before accessing Saturn.</p>
+          </div>
+          <div class="space-y-2">
+            <label for="new-passcode-gen-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Generate SHA-256 hash for a new passcode</label>
+            <input id="new-passcode-gen-input" type="text" placeholder="Type your new passcode..." oninput="updateGeneratedPasscodeHash()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div id="new-passcode-hash-box" class="hidden p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Paste into SATURN_PASSCODE_HASH in index.html</div>
+              <code id="new-passcode-hash-out" class="block text-[11px] font-mono break-all text-indigo-600 dark:text-amber-300"></code>
+              <button type="button" onclick="copyGeneratedPasscodeHash()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium">Copy Hash</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+            <button type="button" onclick="lockSaturnApp()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20">🔒 Lock Now</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white">Done</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function updateGeneratedPasscodeHash() {
+      const inp = document.getElementById('new-passcode-gen-input');
+      const box = document.getElementById('new-passcode-hash-box');
+      const out = document.getElementById('new-passcode-hash-out');
+      if (!inp || !box || !out) return;
+      const val = inp.value.trim();
+      if (!val) { box.classList.add('hidden'); return; }
+      out.textContent = sha256Hex(val);
+      box.classList.remove('hidden');
+    }
+
+    function copyGeneratedPasscodeHash() {
+      const out = document.getElementById('new-passcode-hash-out');
+      if (out && out.textContent) copyAiText(out.textContent);
+    }
+
+    // =========================================================================
     // 12. INITIALIZE APP
     // =========================================================================
     window.addEventListener('beforeunload', () => { if (timerState.studyUnsaved) saveState(); });
     window.addEventListener('DOMContentLoaded', () => {
+      initPasscodeGate();
       applyTheme();
       renderCurrentView();
+      initAiTutor();
     });
   </script>
 </body>

@@ -1,5 +1,5 @@
 /* Saturn: offline cache. Host this file next to index.html. */
-const CACHE = 'saturn-v3';
+const CACHE = 'saturn-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon.svg'];
 const CDN = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
