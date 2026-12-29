@@ -57,6 +57,9 @@
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
+  <!-- Three.js r128 CDN (3D Saturn Library) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
   <style>
     /* Custom subtle scrollbars and smooth transitions */
     ::-webkit-scrollbar {
@@ -219,6 +222,56 @@
     .ai-dot:nth-child(2) { animation-delay: 0.16s; }
     .ai-dot:nth-child(3) { animation-delay: 0.32s; }
     @keyframes aiBounce { 0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+  
+    /* Saturn 3D Library Viewport & Nameplates */
+    .lib-viewport {
+      position: relative;
+      background: radial-gradient(ellipse at 50% 25%, #161c38 0%, #090c1a 100%);
+      border-radius: 1rem;
+      overflow: hidden;
+      min-height: 460px;
+      height: 540px;
+      user-select: none;
+      touch-action: none;
+    }
+    @media (max-width: 768px) {
+      .lib-viewport { height: 390px; min-height: 360px; }
+    }
+    .lib-nameplate {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .lib-nameplate:hover { transform: translate(-50%, -108%) scale(1.04); }
+    .lib-nameplate-me {
+      background: linear-gradient(135deg, #e2a93f, #c88722);
+      color: #15120c;
+      border: 1px solid rgba(255, 240, 200, 0.55);
+    }
+    .lib-nameplate-other {
+      background: rgba(15, 20, 42, 0.88);
+      color: #f1f5f9;
+      border: 1px solid rgba(226, 169, 63, 0.28);
+      backdrop-filter: blur(6px);
+    }
+    .lib-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500/20">
@@ -1567,6 +1620,18 @@
       if (ovModeLabel) {
         const labels = { pomodoro: 'Pomodoro', deep: 'Deep Work', custom: 'Custom Timer', stopwatch: 'Stopwatch' };
         ovModeLabel.textContent = labels[timerState.mode] || 'Focus';
+      }
+
+      // Integrated Library right-panel timer
+      const libDisp = document.getElementById('lib-timer-display');
+      if (libDisp) libDisp.textContent = displayClock;
+      const libBtn = document.getElementById('lib-timer-btn');
+      if (libBtn) libBtn.textContent = timerState.isRunning ? 'Pause' : 'Start';
+      const libSub = document.getElementById('lib-timer-status');
+      if (libSub) {
+        libSub.textContent = timerState.isRunning
+          ? (timerState.phase === 'break' ? 'On a short break' : 'In a focus session')
+          : 'Ready to focus';
       }
 
       const ovTask = document.getElementById('focus-overlay-task');
@@ -3838,13 +3903,33 @@
     }
 
     // =========================================================================
-    // 3G. STUDY ROOMS — study together live (public MQTT relay, end-to-end encrypted)
+    // 3G. INTEGRATED STUDY ROOMS & 3D SATURN LIBRARY
+    // Public/Private rooms (MQTT relay, E2E encrypted rooms + live public directory)
     // =========================================================================
     const ROOM_BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081'];
     const ROOM_KEY = profileRoomKey();
+    const PUBLIC_DIR_KEY = 'saturn_public_rooms_cache_v1';
+    const PUBLIC_DIR_PREFIX = 'saturn/v1/public-directory/';
     const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
     const ROOM_EMOJIS = ['🪐', '🌙', '⭐', '🚀', '☄️', '🌍', '☀️', '👾', '🛰️', '🌌'];
-    const roomUI = { board: 'today' };
+    const LIB_SKIN_TONES = ['#f7d5b8', '#e8b892', '#d49a6a', '#b57a4c', '#8a5632', '#5c3820'];
+    const LIB_HAIR_STYLES = [
+      { id: 'short', label: 'Short' },
+      { id: 'bob', label: 'Bob' },
+      { id: 'curly', label: 'Curly' },
+      { id: 'bun', label: 'Bun' },
+      { id: 'long', label: 'Long' }
+    ];
+    const LIB_HAIR_COLORS = ['#1c1917', '#4a3020', '#8b5a2b', '#d4a855', '#9e3b2b', '#64748b'];
+    const LIB_OUTFIT_COLORS = ['#d4a24c', '#4b6399', '#9e5872', '#3b7a62', '#c76f52', '#e5e0d8'];
+    const LIB_HATS = [
+      { id: 'none', label: 'None' },
+      { id: 'beret', label: 'Beret' },
+      { id: 'beanie', label: 'Beanie' },
+      { id: 'cap', label: 'Cap' },
+      { id: 'headband', label: 'Headband' }
+    ];
+    const roomUI = { board: 'today', zone: 'main', createVis: 'public', selectedMemberId: null };
 
     // ---- Minimal MQTT 3.1.1 client over WebSocket (QoS 0, retained messages, last-will) ----
     class MiniMqtt {
@@ -3865,7 +3950,6 @@
         return o;
       }
       _send(bytes) {
-        // Always send real binary frames (a plain array would be sent as text and rejected by the server)
         if (this.ws && this.ws.readyState === 1) this.ws.send(ArrayBuffer.isView(bytes) ? bytes : Uint8Array.from(bytes));
       }
       connect() {
@@ -3934,7 +4018,8 @@
       }
       publish(topic, payload, retain) {
         const M = MiniMqtt;
-        const body = M.concat(M.str(topic), payload);
+        const bytes = typeof payload === 'string' ? new TextEncoder().encode(payload) : payload;
+        const body = M.concat(M.str(topic), bytes);
         this._send(M.concat([0x30 | (retain ? 1 : 0)], M.varint(body.length), body));
       }
       close(clean) {
@@ -3976,36 +4061,99 @@
       } catch (e) { return null; }
     }
 
-    // ---- Local profile / saved room (kept apart from your study data and backups) ----
+    // ---- Local profile / saved room / avatar look / seat ----
     function roomLoadStore() { try { const s = JSON.parse(localStorage.getItem(ROOM_KEY)); if (s && typeof s === 'object') return s; } catch (e) { /* ignore */ } return {}; }
     let roomStore = roomLoadStore();
     function roomSave() { try { localStorage.setItem(ROOM_KEY, JSON.stringify(roomStore)); } catch (e) { /* ignore */ } }
     function roomRandom(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join(''); }
+    function defaultAvatarLook() {
+      return { skin: '#e8b892', hair: 'short', hairColor: '#4a3020', outfit: '#d4a24c', hat: 'beret' };
+    }
     function roomMe() {
       if (!roomStore.me || !roomStore.me.id) {
-        roomStore.me = { id: roomRandom(10), name: 'Student ' + (100 + Math.floor(Math.random() * 900)), emoji: ROOM_EMOJIS[Math.floor(Math.random() * ROOM_EMOJIS.length)], hideSubject: false };
+        roomStore.me = {
+          id: roomRandom(10),
+          name: 'Student ' + (100 + Math.floor(Math.random() * 900)),
+          emoji: ROOM_EMOJIS[Math.floor(Math.random() * ROOM_EMOJIS.length)],
+          hideSubject: false,
+          prop: 'book',
+          look: defaultAvatarLook(),
+          seat: { zone: 'main', tableId: 'pair-3', seatIdx: 0 },
+          shareTimer: false
+        };
         roomSave();
       }
+      if (!roomStore.me.prop) roomStore.me.prop = 'book';
+      if (!roomStore.me.look) roomStore.me.look = defaultAvatarLook();
+      if (!roomStore.me.seat) roomStore.me.seat = { zone: 'main', tableId: 'pair-3', seatIdx: 0 };
       return roomStore.me;
     }
 
+    function loadPublicCache() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(PUBLIC_DIR_KEY));
+        if (raw && typeof raw === 'object') return raw;
+      } catch (e) { /* ignore */ }
+      return {};
+    }
+    function savePublicCache(map) {
+      try { localStorage.setItem(PUBLIC_DIR_KEY, JSON.stringify(map)); } catch (e) { /* ignore */ }
+    }
+
     const roomRt = {
-      status: 'offline', client: null, rid: '', key: null, code: '', brokerUrl: '', members: {}, meta: null, goal: null,
-      feed: [], hb: null, tick: null, retry: null, attempt: 0, seenCheers: {}, lastCheer: {}, rf: null, pubT: null, error: '', createMeta: null
+      status: 'offline', clients: {}, rid: '', key: null, code: '', connectedBrokers: [], members: {}, meta: null, goal: null,
+      feed: [], hb: null, tick: null, retries: {}, attempts: {}, seenCheers: {}, lastCheer: {}, rf: null, pubT: null, error: '', createMeta: null,
+      // Public room directory live state (also multi-broker!)
+      pubClients: {}, pubStatus: 'offline', pubAttempts: {}, pubRetries: {}, publicRooms: loadPublicCache()
     };
 
     function roomNormCode(input) { return String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
     function roomFmtCode(c) { return c.length === 10 ? c.slice(0, 5) + '-' + c.slice(5) : c; }
     function roomTopic(suffix) { return 'saturn/v1/' + roomRt.rid + '/' + suffix; }
     function roomHost(url) { try { return new URL(url.replace(/^ws/, 'http')).host; } catch (e) { return url; } }
-    function roomBrokerList(code) {
+    function roomBrokerList() {
       if (roomStore.broker) return [roomStore.broker];
-      let h = 0; for (const ch of code) h = (h + ch.charCodeAt(0)) % ROOM_BROKERS.length;
-      return ROOM_BROKERS.map((_, i) => ROOM_BROKERS[(h + i) % ROOM_BROKERS.length]);
+      return ROOM_BROKERS.slice();
+    }
+    function roomConnectedClients() {
+      return Object.values(roomRt.clients).filter(c => c && c.connected);
+    }
+    function roomConnectedPubClients() {
+      return Object.values(roomRt.pubClients).filter(c => c && c.connected);
+    }
+    function roomUpdateConnStatus() {
+      const connUrls = Object.keys(roomRt.clients).filter(u => roomRt.clients[u] && roomRt.clients[u].connected);
+      roomRt.connectedBrokers = connUrls;
+      if (!roomStore.current) {
+        roomRt.status = 'offline';
+        return;
+      }
+      if (connUrls.length > 0) {
+        roomRt.status = 'connected';
+        roomRt.error = '';
+      } else {
+        const totalAttempts = Object.values(roomRt.attempts).reduce((a, b) => a + b, 0);
+        roomRt.status = totalAttempts > 0 ? 'reconnecting' : 'connecting';
+        if (totalAttempts > 0) roomRt.error = 'Can\u2019t reach the free servers yet. Retrying…';
+      }
     }
     function roomClean(str, max) { return String(str == null ? '' : str).replace(/[\u0000-\u001f<>]/g, '').slice(0, max); }
     function roomNum(n) { n = Number(n); return Number.isFinite(n) && n >= 0 ? Math.min(n, 1e9) : 0; }
     function roomTs(n) { n = Number(n); return Number.isFinite(n) && n > 0 ? Math.min(n, 4102444800000) : 0; }
+
+    function roomSharedTimerObj() {
+      const me = roomMe();
+      if (!me.shareTimer) return null;
+      const rem = timerState.mode === 'stopwatch' ? 0 : timerState.remainingSeconds;
+      return {
+        goal: roomClean(timerState.taskNote || '', 60) || 'Focus session',
+        mins: Math.max(1, Math.round((timerState.totalSeconds || 1500) / 60)),
+        remSecs: rem,
+        running: !!timerState.isRunning,
+        endAt: timerState.isRunning && rem > 0 ? Date.now() + rem * 1000 : 0,
+        at: Date.now()
+      };
+    }
 
     function roomPresenceObj() {
       const me = roomMe();
@@ -4016,7 +4164,13 @@
       return {
         v: 1, id: me.id, name: me.name, emoji: me.emoji, state: st,
         subject: showSubject ? link.subject.name : null, topic: showSubject && link.topic ? link.topic.name : null,
-        live: st === 'studying' || st === 'focusing' ? timerState.elapsedSeconds : 0, at: Date.now(), ts: Date.now()
+        goal: roomClean(timerState.taskNote || '', 60) || null,
+        prop: ['book', 'tablet', 'laptop'].includes(me.prop) ? me.prop : 'book',
+        look: me.look || defaultAvatarLook(),
+        seat: me.seat || { zone: 'main', tableId: 'pair-3', seatIdx: 0 },
+        sharedTimer: roomSharedTimerObj(),
+        live: st === 'studying' || st === 'focusing' ? timerState.elapsedSeconds : 0,
+        at: Date.now(), ts: Date.now()
       };
     }
     function roomStatsObj() {
@@ -4024,47 +4178,255 @@
       return { v: 1, id: me.id, name: me.name, emoji: me.emoji, day: getTodayKey(), today: studySecondsToday('all'), week: studySecondsWeek(), ts: Date.now() };
     }
 
-    async function roomPublish(suffix, obj, retain) {
-      if (!roomRt.client || !roomRt.client.connected || !roomRt.key) return;
+    // Fan-out publish to ALL connected brokers so friends on any reachable server always stay in sync
+    async function roomPublish(suffix, obj, retain, onlyClient) {
+      if (!roomRt.key) return;
+      const targets = onlyClient ? (onlyClient.connected ? [onlyClient] : []) : roomConnectedClients();
+      if (!targets.length) return;
       const payload = await roomEncrypt(obj);
-      if (roomRt.client && roomRt.client.connected) roomRt.client.publish(roomTopic(suffix), payload, !!retain);
+      const topic = roomTopic(suffix);
+      targets.forEach(c => {
+        if (c && c.connected) c.publish(topic, payload, !!retain);
+      });
     }
-    async function roomPublishAll() {
+
+    function roomIsPublicCurrent() {
+      const cur = roomStore.current;
+      if (!cur) return false;
+      if (roomRt.meta && typeof roomRt.meta.isPublic === 'boolean') return roomRt.meta.isPublic;
+      return !!cur.isPublic;
+    }
+
+    // Publishes ONLY public rooms to the shared public directory topic across ALL connected brokers.
+    // Private rooms are NEVER published to the public directory.
+    function roomPublishPublicDir(forceRemove) {
+      const cur = roomStore.current;
+      if (!cur || !roomIsPublicCurrent() || !roomRt.rid) return;
+      const topic = PUBLIC_DIR_PREFIX + roomRt.rid;
+      const allClients = [...roomConnectedPubClients(), ...roomConnectedClients()];
+      if (forceRemove) {
+        delete roomRt.publicRooms[roomRt.rid];
+        savePublicCache(roomRt.publicRooms);
+        allClients.forEach(c => { if (c && c.connected) c.publish(topic, new Uint8Array(0), true); });
+        return;
+      }
+      const list = roomMembersList().filter(m => m.state !== 'offline');
+      const studying = list.filter(m => m.state === 'studying' || m.state === 'focusing').length;
+      const entry = {
+        v: 1,
+        rid: roomRt.rid,
+        code: cur.code,
+        name: (roomRt.meta && roomRt.meta.name) || cur.name || 'Saturn Library',
+        host: roomMe().name,
+        count: Math.max(1, list.length),
+        studying,
+        ts: Date.now()
+      };
+      roomRt.publicRooms[roomRt.rid] = entry;
+      savePublicCache(roomRt.publicRooms);
+      const raw = JSON.stringify(entry);
+      allClients.forEach(c => { if (c && c.connected) c.publish(topic, raw, true); });
+    }
+
+    async function roomPublishAll(onlyClient) {
       const me = roomMe();
-      await roomPublish('s/' + me.id, roomStatsObj(), true);
-      await roomPublish('p/' + me.id, roomPresenceObj(), true);
+      await roomPublish('s/' + me.id, roomStatsObj(), true, onlyClient);
+      await roomPublish('p/' + me.id, roomPresenceObj(), true, onlyClient);
+      if (!onlyClient && roomIsPublicCurrent()) roomPublishPublicDir(false);
     }
-    // Called whenever the timer starts, pauses or switches subject.
+
     function roomOnTimerChange() {
-      if (roomRt.status !== 'connected') return;
-      clearTimeout(roomRt.pubT);
-      roomRt.pubT = setTimeout(roomPublishAll, 250);
+      if (roomRt.status === 'connected') {
+        clearTimeout(roomRt.pubT);
+        roomRt.pubT = setTimeout(() => roomPublishAll(), 250);
+      }
+      if (activeTab === 'rooms' && roomStore.current) {
+        roomSyncLibraryUI();
+      }
     }
 
     function roomPushFeed(text) {
       roomRt.feed.unshift({ t: Date.now(), text });
       if (roomRt.feed.length > 20) roomRt.feed.length = 20;
     }
+
     function roomRefreshUI() {
       clearTimeout(roomRt.rf);
       roomRt.rf = setTimeout(() => {
         try { renderSidebar(); } catch (e) { /* ignore */ }
-        if (activeTab === 'rooms') renderCurrentView();
+        if (activeTab === 'rooms') {
+          if (roomStore.current && document.getElementById('saturn-lib-viewport')) {
+            roomSyncLibraryUI();
+          } else {
+            renderCurrentView();
+          }
+        }
       }, 120);
     }
 
-    // ---- Connection lifecycle ----
+    // ---- Public Rooms Directory Listener (multi-broker so public rooms appear from every server) ----
+    function roomPublicList() {
+      const now = Date.now();
+      const maxAge = 6 * 3600 * 1000;
+      const curCode = roomStore.current ? roomStore.current.code : '';
+      return Object.values(roomRt.publicRooms || {})
+        .filter(r => r && r.code && r.code.length === 10 && (!r.ts || now - r.ts < maxAge))
+        .sort((a, b) => (b.count - a.count) || (b.ts - a.ts))
+        .map(r => Object.assign({}, r, { isCurrent: r.code === curCode }));
+    }
+
+    function roomPublicConnectUrl(url) {
+      const existing = roomRt.pubClients[url];
+      if (existing && (existing.connected || (existing.ws && existing.ws.readyState === 0))) return;
+      clearTimeout(roomRt.pubRetries[url]);
+      const client = new MiniMqtt({
+        url,
+        clientId: 'saturn-pub-' + roomMe().id + '-' + Math.random().toString(36).slice(2, 6),
+        keepAlive: 60,
+        onOpen: () => {
+          if (roomRt.pubClients[url] !== client) return;
+          roomRt.pubAttempts[url] = 0;
+          roomRt.pubStatus = 'connected';
+          client.subscribe([PUBLIC_DIR_PREFIX + '#']);
+          if (roomIsPublicCurrent() && roomRt.rid) roomPublishPublicDir(false);
+          roomRefreshPublicDom();
+        },
+        onMessage: (topic, payload) => {
+          if (!topic.startsWith(PUBLIC_DIR_PREFIX)) return;
+          const rid = topic.slice(PUBLIC_DIR_PREFIX.length);
+          if (!rid) return;
+          if (!payload || !payload.length) {
+            if (roomRt.publicRooms[rid]) {
+              delete roomRt.publicRooms[rid];
+              savePublicCache(roomRt.publicRooms);
+              roomRefreshPublicDom();
+            }
+            return;
+          }
+          try {
+            const obj = JSON.parse(new TextDecoder().decode(payload));
+            if (!obj || obj.v !== 1 || !obj.code) return;
+            const code = roomNormCode(obj.code);
+            if (code.length !== 10) return;
+            const ts = roomTs(obj.ts) || Date.now();
+            const prev = roomRt.publicRooms[rid];
+            if (prev && prev.ts && ts < prev.ts) return;
+            roomRt.publicRooms[rid] = {
+              v: 1,
+              rid,
+              code,
+              name: roomClean(obj.name, 40) || 'Public Library',
+              host: roomClean(obj.host, 24) || 'Student',
+              count: Math.max(1, roomNum(obj.count)),
+              studying: roomNum(obj.studying),
+              ts
+            };
+            savePublicCache(roomRt.publicRooms);
+            roomRefreshPublicDom();
+          } catch (e) { /* ignore malformed */ }
+        },
+        onClose: () => {
+          if (roomRt.pubClients[url] !== client) return;
+          delete roomRt.pubClients[url];
+          roomRt.pubStatus = roomConnectedPubClients().length > 0 ? 'connected' : 'offline';
+          const att = (roomRt.pubAttempts[url] || 0) + 1;
+          roomRt.pubAttempts[url] = att;
+          roomRt.pubRetries[url] = setTimeout(() => roomPublicConnectUrl(url), Math.min(45000, 3000 * Math.pow(2, Math.min(att - 1, 3))));
+          roomRefreshPublicDom();
+        }
+      });
+      roomRt.pubClients[url] = client;
+      client.connect();
+    }
+
+    function roomPublicConnect() {
+      const urls = roomBrokerList();
+      if (roomConnectedPubClients().length === 0) roomRt.pubStatus = 'connecting';
+      urls.forEach(url => roomPublicConnectUrl(url));
+    }
+
+    function roomRefreshPublicDom() {
+      const el = document.getElementById('public-rooms-section');
+      if (el) el.innerHTML = renderPublicRoomsInnerHtml();
+    }
+
+    // ---- Room Multi-Broker Connection Lifecycle ----
+    function roomCloseAllClients(clean) {
+      Object.values(roomRt.retries).forEach(t => clearTimeout(t));
+      roomRt.retries = {};
+      Object.values(roomRt.clients).forEach(c => {
+        if (!c) return;
+        c.onClose = () => {};
+        try { c.close(!!clean); } catch (e) { /* ignore */ }
+      });
+      roomRt.clients = {};
+      roomRt.connectedBrokers = [];
+    }
+
+    async function roomConnectBroker(url, cur, willPayload) {
+      if (roomStore.current !== cur) return;
+      clearTimeout(roomRt.retries[url]);
+      const me = roomMe();
+      const will = { topic: roomTopic('p/' + me.id), payload: willPayload };
+      const client = new MiniMqtt({
+        url,
+        clientId: 'saturn-' + me.id + '-' + Math.random().toString(36).slice(2, 6),
+        keepAlive: 60,
+        will,
+        onOpen: () => {
+          if (roomRt.clients[url] !== client || roomStore.current !== cur) return;
+          roomRt.attempts[url] = 0;
+          roomUpdateConnStatus();
+          client.subscribe([roomTopic('#')]);
+          roomPublishAll(client);
+          if (roomRt.createMeta) {
+            roomPublish('meta', { v: 1, name: roomRt.createMeta.name, isPublic: !!roomRt.createMeta.isPublic, by: me.id, ts: Date.now() }, true, client);
+          }
+          if (roomIsPublicCurrent()) roomPublishPublicDir(false);
+          if (!roomRt.hb) roomRt.hb = setInterval(() => roomPublishAll(), 30000);
+          if (!roomRt.tick) roomRt.tick = setInterval(updateRoomLiveDOM, 1000);
+          roomRefreshUI();
+        },
+        onMessage: (topic, payload) => {
+          if (roomRt.clients[url] === client) roomOnMessage(topic, payload, url);
+        },
+        onClose: () => {
+          if (roomRt.clients[url] !== client) return;
+          delete roomRt.clients[url];
+          if (!roomStore.current || roomStore.current !== cur) {
+            roomUpdateConnStatus();
+            return;
+          }
+          const att = (roomRt.attempts[url] || 0) + 1;
+          roomRt.attempts[url] = att;
+          roomUpdateConnStatus();
+          roomRt.retries[url] = setTimeout(() => {
+            if (roomStore.current === cur && roomRt.key) roomConnectBroker(url, cur, willPayload);
+          }, Math.min(30000, 2000 * Math.pow(2, Math.min(att - 1, 4))));
+          roomRefreshUI();
+        }
+      });
+      if (roomRt.clients[url]) {
+        const old = roomRt.clients[url];
+        old.onClose = () => {};
+        try { old.close(false); } catch (e) { /* ignore */ }
+      }
+      roomRt.clients[url] = client;
+      client.connect();
+    }
+
     async function roomConnect() {
       const cur = roomStore.current;
       if (!cur) return;
-      clearTimeout(roomRt.retry);
+      roomCloseAllClients(false);
       if (!roomCryptoOk()) {
         roomRt.status = 'unsupported';
         roomRt.error = 'Study rooms need a secure browser context (https, localhost or a local file).';
         roomRefreshUI();
         return;
       }
-      roomRt.status = roomRt.attempt > 0 ? 'reconnecting' : 'connecting';
+      roomRt.status = 'connecting';
+      roomRt.attempts = {};
       roomRefreshUI();
       if (roomRt.code !== cur.code || !roomRt.key) {
         roomRt.key = await roomDeriveKey(cur.code);
@@ -4072,40 +4434,12 @@
         roomRt.code = cur.code;
         roomRt.members = {}; roomRt.meta = null; roomRt.goal = null; roomRt.feed = [];
       }
-      if (roomStore.current !== cur) return;   // left or switched while deriving the key
-      const me = roomMe();
-      const urls = roomBrokerList(cur.code);
-      const url = urls[roomRt.attempt % urls.length];
-      roomRt.brokerUrl = url;
-      const will = { topic: roomTopic('p/' + me.id), payload: await roomEncrypt({ v: 1, id: me.id, state: 'offline', ts: Date.now() }) };
       if (roomStore.current !== cur) return;
-      const client = new MiniMqtt({
-        url, clientId: 'saturn-' + me.id + '-' + Math.random().toString(36).slice(2, 6), keepAlive: 60, will,
-        onOpen: () => {
-          if (roomRt.client !== client) return;
-          roomRt.status = 'connected'; roomRt.attempt = 0; roomRt.error = '';
-          client.subscribe([roomTopic('#')]);
-          roomPublishAll();
-          if (roomRt.createMeta) { roomPublish('meta', { v: 1, name: roomRt.createMeta, by: me.id, ts: Date.now() }, true); roomRt.createMeta = null; }
-          clearInterval(roomRt.hb); roomRt.hb = setInterval(roomPublishAll, 30000);
-          clearInterval(roomRt.tick); roomRt.tick = setInterval(updateRoomLiveDOM, 1000);
-          roomRefreshUI();
-        },
-        onMessage: (topic, payload) => { if (roomRt.client === client) roomOnMessage(topic, payload); },
-        onClose: reason => {
-          if (roomRt.client !== client) return;
-          clearInterval(roomRt.hb);
-          if (!roomStore.current) { roomRt.status = 'offline'; return; }
-          roomRt.status = 'reconnecting';
-          roomRt.error = `Can\u2019t reach the free server (${roomHost(url)}). Retrying…`;
-          roomRt.attempt += 1;
-          roomRt.retry = setTimeout(roomConnect, Math.min(30000, 1500 * Math.pow(2, Math.min(roomRt.attempt - 1, 4))));
-          roomRefreshUI();
-        }
-      });
-      if (roomRt.client) { const old = roomRt.client; roomRt.client = null; old.onClose = () => {}; try { old.close(false); } catch (e) { /* ignore */ } }
-      roomRt.client = client;
-      client.connect();
+      const me = roomMe();
+      const willPayload = await roomEncrypt({ v: 1, id: me.id, state: 'offline', ts: Date.now() });
+      if (roomStore.current !== cur) return;
+      const urls = roomBrokerList();
+      urls.forEach(url => roomConnectBroker(url, cur, willPayload));
     }
 
     function roomMemberState(m) {
@@ -4114,7 +4448,7 @@
       return m.pres.state;
     }
 
-    async function roomOnMessage(topic, payload) {
+    async function roomOnMessage(topic, payload, brokerUrl) {
       const prefix = 'saturn/v1/' + roomRt.rid + '/';
       if (!topic.startsWith(prefix) || !payload.length) return;
       const rest = topic.slice(prefix.length);
@@ -4122,21 +4456,49 @@
       if (!obj || obj.v !== 1) return;
       const me = roomMe();
       const [kind] = rest.split('/');
+      const bKey = brokerUrl || 'default';
+
       if (kind === 's' || kind === 'p') {
         const id = roomClean(obj.id, 24);
         if (!id) return;
-        const m = roomRt.members[id] || (roomRt.members[id] = { id });
+        const m = roomRt.members[id] || (roomRt.members[id] = { id, brokerTs: {} });
+        if (!m.brokerTs) m.brokerTs = {};
         if (obj.name) m.name = roomClean(obj.name, 24);
         if (obj.emoji && ROOM_EMOJIS.includes(obj.emoji)) m.emoji = obj.emoji;
+        const msgTs = roomTs(obj.ts) || Date.now();
+
         if (kind === 's') {
-          m.stats = { day: roomClean(obj.day, 10), today: roomNum(obj.today), week: roomNum(obj.week), ts: roomTs(obj.ts) };
+          if (m.stats && msgTs <= m.stats.ts) return;
+          m.stats = { day: roomClean(obj.day, 10), today: roomNum(obj.today), week: roomNum(obj.week), ts: msgTs };
         } else {
+          const incomingState = ['studying', 'focusing', 'break', 'idle', 'offline'].includes(obj.state) ? obj.state : 'idle';
+          if (incomingState === 'offline') {
+            delete m.brokerTs[bKey];
+            // Stay online if another broker saw this member active within the last 45 seconds
+            const stillFreshElsewhere = Object.values(m.brokerTs).some(t => Date.now() - t < 45000);
+            if (stillFreshElsewhere) return;
+            if (m.pres && m.pres.state === 'offline') return;
+          } else {
+            m.brokerTs[bKey] = Date.now();
+            if (m.pres && m.pres.state !== 'offline' && msgTs < m.pres.ts) return;
+            if (m.pres && m.pres.state === incomingState && msgTs === m.pres.ts) return;
+          }
           const prev = roomMemberState(m);
-          m.pres = { state: ['studying', 'focusing', 'break', 'idle', 'offline'].includes(obj.state) ? obj.state : 'idle', subject: obj.subject ? roomClean(obj.subject, 40) : null, topic: obj.topic ? roomClean(obj.topic, 40) : null, live: roomNum(obj.live), at: roomTs(obj.at) || Date.now(), ts: roomTs(obj.ts) || Date.now() };
+          m.pres = {
+            state: incomingState,
+            subject: obj.subject ? roomClean(obj.subject, 40) : null,
+            topic: obj.topic ? roomClean(obj.topic, 40) : null,
+            goal: obj.goal ? roomClean(obj.goal, 60) : null,
+            prop: ['book', 'tablet', 'laptop'].includes(obj.prop) ? obj.prop : 'book',
+            look: obj.look && typeof obj.look === 'object' ? obj.look : (m.pres && m.pres.look ? m.pres.look : defaultAvatarLook()),
+            seat: obj.seat && obj.seat.tableId ? obj.seat : (m.pres && m.pres.seat ? m.pres.seat : { zone: 'main', tableId: 'pair-1', seatIdx: 0 }),
+            sharedTimer: obj.sharedTimer || null,
+            live: roomNum(obj.live), at: roomTs(obj.at) || Date.now(), ts: msgTs
+          };
           if (id !== me.id && Date.now() - m.pres.ts < 60000) {
             const now = roomMemberState(m);
             if (now === 'studying' && prev !== 'studying') roomPushFeed(`${m.name || 'A friend'} started studying${m.pres.subject ? ' ' + m.pres.subject : ''}`);
-            else if (prev === 'offline' && now !== 'offline') roomPushFeed(`${m.name || 'A friend'} joined the room`);
+            else if (prev === 'offline' && now !== 'offline') roomPushFeed(`${m.name || 'A friend'} entered the library`);
           }
         }
         roomRefreshUI();
@@ -4151,56 +4513,94 @@
         celebrate(false);
         roomRefreshUI();
       } else if (rest === 'meta') {
-        if (!roomRt.meta || roomTs(obj.ts) >= roomRt.meta.ts) {
-          roomRt.meta = { name: roomClean(obj.name, 40), ts: roomTs(obj.ts) };
-          if (roomStore.current && roomRt.meta.name) { roomStore.current.name = roomRt.meta.name; roomRemember(roomStore.current.code, roomRt.meta.name); roomSave(); }
+        const ts = roomTs(obj.ts);
+        if (!roomRt.meta || ts > roomRt.meta.ts) {
+          roomRt.meta = { name: roomClean(obj.name, 40), isPublic: !!obj.isPublic, ts };
+          if (roomStore.current && roomRt.meta.name) {
+            roomStore.current.name = roomRt.meta.name;
+            roomStore.current.isPublic = !!roomRt.meta.isPublic;
+            roomRemember(roomStore.current.code, roomRt.meta.name, !!roomRt.meta.isPublic);
+            roomSave();
+          }
           roomRefreshUI();
         }
       } else if (rest === 'goal') {
-        if (!roomRt.goal || roomTs(obj.ts) >= roomRt.goal.ts) {
-          roomRt.goal = { hours: roomNum(obj.hours), name: roomClean(obj.name, 24), ts: roomTs(obj.ts) };
+        const ts = roomTs(obj.ts);
+        if (!roomRt.goal || ts > roomRt.goal.ts) {
+          roomRt.goal = { hours: roomNum(obj.hours), name: roomClean(obj.name, 24), ts };
           roomRefreshUI();
         }
       }
     }
 
-    function roomRemember(code, name) {
+    function roomRemember(code, name, isPublic) {
       const list = (roomStore.recent || []).filter(r => r.code !== code);
-      list.unshift({ code, name: name || '', ts: Date.now() });
-      roomStore.recent = list.slice(0, 5);
+      list.unshift({ code, name: name || '', isPublic: !!isPublic, ts: Date.now() });
+      roomStore.recent = list.slice(0, 6);
     }
 
-    // ---- Actions ----
+    // ---- Room Actions ----
     function roomApplyProfileFrom(prefix) {
       const nm = roomClean((document.getElementById(prefix + 'name') || {}).value, 24).trim();
       const me = roomMe();
       if (nm) me.name = nm;
-      const em = document.querySelector(`input[name="${prefix}emoji"]:checked`);
-      if (em) me.emoji = em.value;
+    }
+
+    function roomSetCreateVis(vis) {
+      roomUI.createVis = vis === 'private' ? 'private' : 'public';
+      const pubBtn = document.getElementById('rc-vis-public');
+      const prvBtn = document.getElementById('rc-vis-private');
+      const hint = document.getElementById('rc-vis-hint');
+      if (pubBtn && prvBtn) {
+        const activeCls = 'bg-indigo-500/20 border-indigo-400 text-indigo-700 dark:text-indigo-200 shadow-xs';
+        const idleCls = 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+        pubBtn.className = 'flex-1 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ' + (roomUI.createVis === 'public' ? activeCls : idleCls);
+        prvBtn.className = 'flex-1 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ' + (roomUI.createVis === 'private' ? activeCls : idleCls);
+      }
+      if (hint) {
+        hint.textContent = roomUI.createVis === 'public'
+          ? 'Shown in Public Rooms below — anybody can see and join your library.'
+          : 'Hidden from Public Rooms — only people with the room code can enter.';
+      }
     }
 
     async function roomCreate(e) {
       e.preventDefault();
       if (!roomCryptoOk()) { showToast('Study rooms need a secure browser context'); return; }
       roomApplyProfileFrom('rc-');
-      const name = roomClean((document.getElementById('rc-room') || {}).value, 40).trim() || 'Study Room';
+      const name = roomClean((document.getElementById('rc-room') || {}).value, 40).trim() || 'Saturn Library';
+      const isPublic = roomUI.createVis === 'public';
       const code = roomRandom(10);
-      roomStore.current = { code, name };
-      roomRemember(code, name);
+      roomUI.zone = 'main';
+      roomUI.selectedMemberId = null;
+      roomStore.current = { code, name, isPublic };
+      roomRemember(code, name, isPublic);
       roomSave();
-      roomRt.createMeta = name; roomRt.attempt = 0; roomRt.code = '';
+      roomRt.createMeta = { name, isPublic };
+      roomRt.attempts = {}; roomRt.code = '';
+      // Immediately cache locally if public so it appears in Public Rooms right away
+      if (isPublic) {
+        const rid = await roomRid(code);
+        roomRt.rid = rid;
+        roomRt.publicRooms[rid] = { v: 1, rid, code, name, host: roomMe().name, count: 1, studying: timerState.isRunning ? 1 : 0, ts: Date.now() };
+        savePublicCache(roomRt.publicRooms);
+      }
       roomConnect();
-      showToast('Room created — share the code with your friends');
+      showToast(isPublic ? 'Public library created — anyone can see and join!' : 'Private library created — share the room code to invite friends');
       renderCurrentView();
     }
 
     async function roomJoinFromForm(e) {
       e.preventDefault();
       roomApplyProfileFrom('rj-');
-      roomJoinCode((document.getElementById('rj-code') || {}).value);
+      roomJoinCode((document.getElementById('rj-code') || {}).value, false);
     }
 
-    function roomJoinCode(input) {
+    function roomJoinPublic(code, name) {
+      roomJoinCode(code, true, name);
+    }
+
+    function roomJoinCode(input, isPublicHint, knownName) {
       const code = roomNormCode(input);
       if (code.length !== 10 || [...code].some(c => !ROOM_ALPHABET.includes(c))) {
         showToast('That code doesn\u2019t look right — it has 10 letters/numbers, like ABCDE-FGHJK');
@@ -4208,38 +4608,53 @@
       }
       if (!roomCryptoOk()) { showToast('Study rooms need a secure browser context'); return; }
       const known = (roomStore.recent || []).find(r => r.code === code);
-      roomStore.current = { code, name: known ? known.name : '' };
-      roomRemember(code, known ? known.name : '');
+      const isPublic = typeof isPublicHint === 'boolean' ? isPublicHint : !!(known && known.isPublic);
+      const name = knownName || (known ? known.name : '');
+      roomUI.zone = 'main';
+      roomUI.selectedMemberId = null;
+      roomStore.current = { code, name, isPublic };
+      roomRemember(code, name, isPublic);
       roomSave();
-      roomRt.attempt = 0; roomRt.code = '';
+      roomRt.attempts = {}; roomRt.code = '';
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.dispose();
       roomConnect();
-      showToast('Joining room…');
+      showToast('Entering library…');
       renderCurrentView();
     }
 
     async function roomLeave(erase) {
       const me = roomMe();
-      if (roomRt.client && roomRt.client.connected && roomRt.key) {
+      const onlineOthers = roomMembersList().filter(m => !m.isMe && m.state !== 'offline').length;
+      if (roomIsPublicCurrent() && onlineOthers === 0) {
+        roomPublishPublicDir(true);
+      }
+      const activeClients = roomConnectedClients();
+      if (activeClients.length && roomRt.key) {
         if (erase) {
-          roomRt.client.publish(roomTopic('s/' + me.id), new Uint8Array(0), true);
-          roomRt.client.publish(roomTopic('p/' + me.id), new Uint8Array(0), true);
+          activeClients.forEach(c => {
+            c.publish(roomTopic('s/' + me.id), new Uint8Array(0), true);
+            c.publish(roomTopic('p/' + me.id), new Uint8Array(0), true);
+          });
         } else {
           await roomPublish('p/' + me.id, { v: 1, id: me.id, name: me.name, emoji: me.emoji, state: 'offline', ts: Date.now() }, true);
           await roomPublish('s/' + me.id, roomStatsObj(), true);
         }
       }
-      const client = roomRt.client;
+      const oldClients = Object.values(roomRt.clients);
       roomStore.current = null; roomSave();
-      clearInterval(roomRt.hb); clearInterval(roomRt.tick); clearTimeout(roomRt.retry);
-      roomRt.client = null; roomRt.status = 'offline'; roomRt.members = {}; roomRt.feed = []; roomRt.meta = null; roomRt.goal = null; roomRt.code = ''; roomRt.key = null;
-      if (client) { client.onClose = () => {}; setTimeout(() => client.close(true), 150); }
-      showToast(erase ? 'Left the room and erased your stats' : 'Left the room');
+      clearInterval(roomRt.hb); clearInterval(roomRt.tick); roomRt.hb = null; roomRt.tick = null;
+      Object.values(roomRt.retries).forEach(t => clearTimeout(t));
+      roomRt.retries = {}; roomRt.clients = {}; roomRt.connectedBrokers = [];
+      roomRt.status = 'offline'; roomRt.members = {}; roomRt.feed = []; roomRt.meta = null; roomRt.goal = null; roomRt.code = ''; roomRt.key = null; roomRt.createMeta = null;
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.dispose();
+      oldClients.forEach(c => { if (c) { c.onClose = () => {}; setTimeout(() => { try { c.close(true); } catch (e) {} }, 150); } });
+      showToast(erase ? 'Left the library and erased your stats' : 'Left the library');
       closeModal();
       renderCurrentView();
     }
 
     function roomSendCheer(toId, kind) {
-      if (roomRt.status !== 'connected') { showToast('Not connected yet'); return; }
+      if (roomRt.status !== 'connected') { showToast('Connecting to room…'); return; }
       const now = Date.now();
       if (now - (roomRt.lastCheer[toId] || 0) < 4000) { showToast('Easy there — one cheer at a time'); return; }
       roomRt.lastCheer[toId] = now;
@@ -4262,9 +4677,265 @@
     function roomCopyInvite() {
       if (!roomStore.current) return;
       const code = roomFmtCode(roomStore.current.code);
-      let text = `Join my study room on Saturn 🪐\nRoom code: ${code}`;
+      const vis = roomIsPublicCurrent() ? 'public' : 'private';
+      let text = `Join my ${vis} Saturn Library 🪐\nRoom code: ${code}`;
       if (/^https?:$/.test(location.protocol)) text += `\n${location.origin}${location.pathname}#join=${code}`;
       roomCopy(text, 'Invite copied');
+    }
+
+    // ---- Library Seat, Prop, Look, Timer & Zone Controls ----
+    function libTableList(zone) {
+      if (zone === 'group') {
+        return [
+          { id: 'cabin-1', label: 'Cabin 1', max: 8, kind: 'cabin' },
+          { id: 'cabin-2', label: 'Cabin 2', max: 8, kind: 'cabin' },
+          { id: 'cabin-3', label: 'Cabin 3', max: 8, kind: 'cabin' },
+          { id: 'cabin-4', label: 'Cabin 4', max: 8, kind: 'cabin' },
+          { id: 'cabin-5', label: 'Cabin 5', max: 8, kind: 'cabin' }
+        ];
+      }
+      return [
+        { id: 'pair-1', label: 'Table 1', max: 2, expandable: true, kind: 'pair' },
+        { id: 'pair-2', label: 'Table 2', max: 2, expandable: true, kind: 'pair' },
+        { id: 'pair-3', label: 'Table 3', max: 2, expandable: true, kind: 'pair' },
+        { id: 'pair-4', label: 'Table 4', max: 2, expandable: true, kind: 'pair' },
+        { id: 'pair-5', label: 'Table 5', max: 2, expandable: true, kind: 'pair' },
+        { id: 'main-1', label: 'Hall Table A', max: 4, kind: 'rect' },
+        { id: 'main-2', label: 'Hall Table B', max: 4, kind: 'rect' },
+        { id: 'main-3', label: 'Hall Table C', max: 4, kind: 'rect' },
+        { id: 'main-4', label: 'Hall Table D', max: 4, kind: 'rect' },
+        { id: 'main-5', label: 'Hall Table E', max: 4, kind: 'rect' },
+        { id: 'main-6', label: 'Hall Table F', max: 4, kind: 'rect' }
+      ];
+    }
+
+    function libOccupantsByTable() {
+      const map = {};
+      roomMembersList().forEach(m => {
+        if (m.state === 'offline') return;
+        const s = m.seat || { zone: 'main', tableId: 'pair-3', seatIdx: 0 };
+        if (!map[s.tableId]) map[s.tableId] = [];
+        map[s.tableId].push(m);
+      });
+      return map;
+    }
+
+    function libSetZone(zone) {
+      const next = zone === 'group' ? 'group' : 'main';
+      if (roomUI.zone === next) return;
+      roomUI.zone = next;
+      roomUI.selectedMemberId = null;
+      const me = roomMe();
+      // If user isn't seated in the new zone, auto-seat them at an open spot there
+      if (!me.seat || me.seat.zone !== next) {
+        const occ = libOccupantsByTable();
+        const targetTable = next === 'group' ? 'cabin-2' : 'pair-3';
+        const taken = (occ[targetTable] || []).map(m => (m.seat ? m.seat.seatIdx : 0));
+        let idx = 0;
+        while (taken.includes(idx) && idx < 7) idx++;
+        me.seat = { zone: next, tableId: targetTable, seatIdx: idx };
+        roomSave();
+        if (roomRt.status === 'connected') roomPublishAll();
+      }
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.setZone(next);
+      roomSyncLibraryUI();
+    }
+
+    function libSitAt(zone, tableId, seatIdx) {
+      const me = roomMe();
+      const occ = libOccupantsByTable()[tableId] || [];
+      const others = occ.filter(m => !m.isMe);
+      const isPair = tableId.startsWith('pair-');
+      const cap = tableId.startsWith('cabin-') ? 8 : isPair ? 3 : 4;
+      let idx = typeof seatIdx === 'number' ? seatIdx : 0;
+      const taken = others.map(m => (m.seat ? m.seat.seatIdx : 0));
+      if (taken.includes(idx)) {
+        idx = -1;
+        for (let i = 0; i < cap; i++) { if (!taken.includes(i)) { idx = i; break; } }
+        if (idx === -1) { showToast('That table is full — try another one!'); return; }
+      }
+      me.seat = { zone, tableId, seatIdx: idx };
+      roomUI.zone = zone;
+      roomUI.selectedMemberId = null;
+      roomSave();
+      if (roomRt.status === 'connected') roomPublishAll();
+      if (typeof SaturnLibrary3D !== 'undefined') {
+        if (SaturnLibrary3D.zone !== zone) SaturnLibrary3D.setZone(zone);
+        SaturnLibrary3D.syncMembers();
+        SaturnLibrary3D.focusMe();
+      }
+      roomSyncLibraryUI();
+    }
+
+    function libChangeSeatRandom() {
+      const me = roomMe();
+      const tables = libTableList(roomUI.zone);
+      const occ = libOccupantsByTable();
+      const candidates = [];
+      tables.forEach(t => {
+        const others = (occ[t.id] || []).filter(m => !m.isMe);
+        const cap = t.expandable ? (others.length >= 2 ? 3 : 2) : t.max;
+        const taken = others.map(m => (m.seat ? m.seat.seatIdx : 0));
+        for (let i = 0; i < cap; i++) {
+          if (!taken.includes(i) && !(me.seat && me.seat.tableId === t.id && me.seat.seatIdx === i)) {
+            candidates.push({ zone: roomUI.zone, tableId: t.id, seatIdx: i });
+          }
+        }
+      });
+      if (!candidates.length) { showToast('No other open seats in this zone'); return; }
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      libSitAt(pick.zone, pick.tableId, pick.seatIdx);
+      showToast('Moved to a new seat');
+    }
+
+    function libSetProp(prop) {
+      if (!['book', 'tablet', 'laptop'].includes(prop)) return;
+      roomMe().prop = prop;
+      roomSave();
+      if (roomRt.status === 'connected') roomPublishAll();
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.syncMembers();
+      roomSyncLibraryUI();
+    }
+
+    function libToggleTimer() {
+      if (timerState.isRunning) pauseTimer();
+      else startTimer();
+      updateTimerDOM();
+      roomSyncLibraryUI();
+    }
+
+    function libSetGoal(val) {
+      timerState.taskNote = String(val || '').slice(0, 80);
+      updateTimerDOM();
+      roomOnTimerChange();
+    }
+
+    function libSetMinutes(val) {
+      const mins = Math.max(1, Math.min(180, parseInt(val, 10) || 25));
+      timerState.mode = 'custom';
+      setCustomDurations(mins, timerState.customBreakMins || 5);
+      if (!timerState.isRunning) {
+        timerState.totalSeconds = mins * 60;
+        timerState.remainingSeconds = mins * 60;
+        timerState.elapsedSeconds = 0;
+      }
+      updateTimerDOM();
+      roomOnTimerChange();
+    }
+
+    function libSetSubject(val) {
+      timerState.linkedValue = val || 'none';
+      updateTimerDOM();
+      roomOnTimerChange();
+    }
+
+    function libToggleShareTimer() {
+      const me = roomMe();
+      me.shareTimer = !me.shareTimer;
+      roomSave();
+      if (roomRt.status === 'connected') roomPublishAll();
+      showToast(me.shareTimer ? 'Sharing your timer & goal with your table' : 'Stopped sharing timer');
+      roomSyncLibraryUI();
+    }
+
+    function libJoinSharedTimer(memberId) {
+      const m = roomMembersList().find(x => x.id === memberId);
+      if (!m || !m.sharedTimer) return;
+      const st = m.sharedTimer;
+      let remSecs = st.remSecs || (st.mins * 60);
+      if (st.running && st.endAt > Date.now()) {
+        remSecs = Math.max(60, Math.round((st.endAt - Date.now()) / 1000));
+      }
+      const mins = Math.max(1, Math.round(remSecs / 60));
+      timerState.mode = 'custom';
+      timerState.phase = 'focus';
+      timerState.customFocusMins = mins;
+      timerState.totalSeconds = mins * 60;
+      timerState.remainingSeconds = remSecs;
+      timerState.elapsedSeconds = 0;
+      if (st.goal) timerState.taskNote = st.goal;
+      if (st.running && !timerState.isRunning) startTimer();
+      updateTimerDOM();
+      roomOnTimerChange();
+      showToast(`Joined ${m.name}'s focus session (${mins} min)`);
+      roomSyncLibraryUI();
+    }
+
+    // ---- Avatar Look SVG Thumbnail & Customizer Modal ----
+    function libAvatarThumbSvg(look, size) {
+      const l = Object.assign(defaultAvatarLook(), look || {});
+      const s = size || 40;
+      const hatSvg = l.hat === 'beret'
+        ? `<ellipse cx="24" cy="12" rx="13" ry="5.5" fill="${l.outfit}" stroke="#1e1b2e" stroke-width="1.2"/>`
+        : l.hat === 'beanie'
+        ? `<path d="M12 18 C12 8, 36 8, 36 18 Z" fill="${l.outfit}" /><circle cx="24" cy="8" r="2.8" fill="${l.outfit}" />`
+        : l.hat === 'cap'
+        ? `<path d="M12 17 C12 9, 36 9, 36 17 Z" fill="${l.outfit}" /><rect x="18" y="15" width="18" height="3" rx="1.5" fill="${l.outfit}" />`
+        : l.hat === 'headband'
+        ? `<path d="M12 18 C14 11, 34 11, 36 18" fill="none" stroke="${l.outfit}" stroke-width="3.5" stroke-linecap="round"/>`
+        : '';
+      return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" class="shrink-0 rounded-full bg-slate-800/90 border border-indigo-400/30">
+        <rect width="48" height="48" rx="24" fill="#181f3a"/>
+        <path d="M10 48 C10 34, 38 34, 38 48 Z" fill="${l.outfit}"/>
+        ${l.hair === 'long' || l.hair === 'bob' ? `<rect x="12" y="14" width="24" height="${l.hair === 'long' ? 22 : 15}" rx="8" fill="${l.hairColor}"/>` : ''}
+        ${l.hair === 'bun' ? `<circle cx="24" cy="8" r="5" fill="${l.hairColor}"/>` : ''}
+        <circle cx="24" cy="22" r="10.5" fill="${l.skin}"/>
+        <path d="M13.5 20 C14 11, 34 11, 34.5 20 C31 16, 17 16, 13.5 20 Z" fill="${l.hairColor}"/>
+        <circle cx="20.5" cy="23" r="1.4" fill="#1e1b2e"/>
+        <circle cx="27.5" cy="23" r="1.4" fill="#1e1b2e"/>
+        <path d="M21.5 27 Q24 29 26.5 27" fill="none" stroke="#1e1b2e" stroke-width="1.3" stroke-linecap="round"/>
+        ${hatSvg}
+      </svg>`;
+    }
+
+    let _draftLook = null;
+    function openAvatarLookModal() {
+      _draftLook = Object.assign(defaultAvatarLook(), roomMe().look || {});
+      renderAvatarLookModal();
+    }
+    function _setDraftLook(key, val) {
+      if (!_draftLook) _draftLook = Object.assign(defaultAvatarLook(), roomMe().look || {});
+      _draftLook[key] = val;
+      renderAvatarLookModal();
+    }
+    function renderAvatarLookModal() {
+      const l = _draftLook || defaultAvatarLook();
+      const swatch = (key, colors) => `<div class="flex flex-wrap gap-2">${colors.map(c =>
+        `<button type="button" onclick="_setDraftLook('${key}','${c}')" class="w-7 h-7 rounded-full border-2 transition-transform ${l[key] === c ? 'border-indigo-400 scale-110 ring-2 ring-indigo-400/40' : 'border-white/20'}" style="background:${c}"></button>`
+      ).join('')}</div>`;
+      const chips = (key, items) => `<div class="flex flex-wrap gap-1.5">${items.map(it =>
+        `<button type="button" onclick="_setDraftLook('${key}','${it.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${l[key] === it.id ? 'bg-indigo-500/20 border-indigo-400 text-indigo-700 dark:text-indigo-200' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'}">${it.label}</button>`
+      ).join('')}</div>`;
+      openModal(`
+        <div class="p-6 space-y-5">
+          <div class="flex items-center gap-4">
+            ${libAvatarThumbSvg(l, 64)}
+            <div>
+              <h3 class="text-lg font-semibold">Customize Your Look</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Your 3D library avatar updates live for everyone in the room.</p>
+            </div>
+          </div>
+          <div class="space-y-3.5">
+            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Skin tone</label>${swatch('skin', LIB_SKIN_TONES)}</div>
+            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Hair style</label>${chips('hair', LIB_HAIR_STYLES)}</div>
+            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Hair color</label>${swatch('hairColor', LIB_HAIR_COLORS)}</div>
+            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Clothes</label>${swatch('outfit', LIB_OUTFIT_COLORS)}</div>
+            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Headwear</label>${chips('hat', LIB_HATS)}</div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+            <button type="button" onclick="saveAvatarLook()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-500 hover:bg-indigo-600 text-slate-950">Save look</button>
+          </div>
+        </div>`);
+    }
+    function saveAvatarLook() {
+      roomMe().look = Object.assign(defaultAvatarLook(), _draftLook || {});
+      roomSave();
+      closeModal();
+      if (roomRt.status === 'connected') roomPublishAll();
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.syncMembers();
+      roomSyncLibraryUI();
+      showToast('Avatar look updated');
     }
 
     function openRoomProfileModal() {
@@ -4276,10 +4947,6 @@
             <div>
               <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Display name</label>
               <input id="rp-name" type="text" maxlength="24" value="${escapeHtml(me.name)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Avatar</label>
-              ${roomEmojiPicker('rp-', me.emoji)}
             </div>
             <label class="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
               <input id="rp-hide" type="checkbox" ${me.hideSubject ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500" />
@@ -4310,11 +4977,11 @@
       roomSave();
       closeModal();
       if (roomStore.current) {
-        if (brokerChanged) { roomRt.attempt = 0; if (roomRt.client) { const old = roomRt.client; roomRt.client = null; old.onClose = () => {}; old.close(true); } roomConnect(); }
+        if (brokerChanged) { roomCloseAllClients(true); roomConnect(); }
         else roomPublishAll();
       }
       showToast('Profile saved');
-      renderCurrentView();
+      roomRefreshUI();
     }
 
     function openRoomGoalModal() {
@@ -4341,36 +5008,32 @@
       roomRt.goal = { hours, name: me.name, ts: Date.now() };
       roomPublish('goal', { v: 1, hours, name: me.name, ts: Date.now() }, true);
       closeModal();
-      renderCurrentView();
+      roomRefreshUI();
     }
 
     function confirmLeaveRoom() {
       openModal(`
         <div class="p-6 space-y-4">
-          <h3 class="text-lg font-semibold">Leave this room?</h3>
-          <p class="text-sm text-slate-500 dark:text-slate-400">You can rejoin any time with the code. Your study totals stay on the leaderboard unless you erase them.</p>
+          <h3 class="text-lg font-semibold">Leave this library?</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400">You can rejoin any time with the room code${roomIsPublicCurrent() ? ' or from Public Rooms' : ''}. Your study totals stay on the leaderboard unless you erase them.</p>
           <div class="flex flex-col sm:flex-row sm:justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">Stay</button>
-            <button type="button" onclick="roomLeave(true)" class="px-4 py-2 rounded-xl text-sm font-medium text-rose-600 bg-rose-500/10 hover:bg-rose-500/20">Leave and erase my stats</button>
+            <button type="button" onclick="roomLeave(true)" class="px-4 py-2 rounded-xl text-sm font-medium text-rose-600 bg-rose-500/10 hover:bg-rose-500/20">Leave & erase stats</button>
             <button type="button" onclick="roomLeave(false)" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white">Leave</button>
           </div>
         </div>`);
     }
 
-    // ---- UI ----
-    function roomEmojiPicker(prefix, selected) {
-      return `<div class="flex flex-wrap gap-1.5">${ROOM_EMOJIS.map(em => `
-        <label class="cursor-pointer"><input type="radio" name="${prefix}emoji" value="${em}" ${em === selected ? 'checked' : ''} class="peer sr-only" />
-        <span class="flex w-9 h-9 items-center justify-center rounded-xl text-xl border border-slate-200 dark:border-slate-700 peer-checked:border-indigo-500 peer-checked:bg-indigo-500/10">${em}</span></label>`).join('')}</div>`;
-    }
-
+    // ---- Member Data Helpers ----
     function roomMembersList() {
       const me = roomMe();
       const now = roomPresenceObj();
       const link = parseStudyLink();
       const list = [{
         id: me.id, name: me.name, emoji: me.emoji, isMe: true, state: now.state,
-        subject: link && now.state === 'studying' ? link.subject.name : null, topic: link && link.topic && now.state === 'studying' ? link.topic.name : null,
+        subject: link && now.state === 'studying' ? link.subject.name : null,
+        topic: link && link.topic && now.state === 'studying' ? link.topic.name : null,
+        goal: now.goal, prop: now.prop, look: now.look, seat: now.seat, sharedTimer: now.sharedTimer,
         hidden: !!me.hideSubject, live: now.live, at: Date.now(), today: studySecondsToday('all'), week: studySecondsWeek()
       }];
       Object.values(roomRt.members).forEach(m => {
@@ -4378,7 +5041,12 @@
         const fresh = m.stats && Date.now() - m.stats.ts < 8 * 86400000;
         list.push({
           id: m.id, name: m.name || 'Friend', emoji: m.emoji || '🪐', isMe: false, state: roomMemberState(m),
-          subject: m.pres ? m.pres.subject : null, topic: m.pres ? m.pres.topic : null, live: m.pres ? m.pres.live : 0, at: m.pres ? m.pres.at : 0,
+          subject: m.pres ? m.pres.subject : null, topic: m.pres ? m.pres.topic : null,
+          goal: m.pres ? m.pres.goal : null, prop: m.pres ? m.pres.prop : 'book',
+          look: m.pres && m.pres.look ? m.pres.look : defaultAvatarLook(),
+          seat: m.pres && m.pres.seat ? m.pres.seat : { zone: 'main', tableId: 'pair-2', seatIdx: 0 },
+          sharedTimer: m.pres ? m.pres.sharedTimer : null,
+          live: m.pres ? m.pres.live : 0, at: m.pres ? m.pres.at : 0,
           today: m.stats && m.stats.day === getTodayKey() ? m.stats.today : 0, week: fresh ? m.stats.week : 0
         });
       });
@@ -4390,50 +5058,988 @@
       return m.state === 'studying' || m.state === 'focusing' ? Math.floor(m.live + (m.isMe ? 0 : Math.max(0, (Date.now() - m.at) / 1000))) : 0;
     }
 
+    function roomHereCount() {
+      if (!roomStore.current) return 0;
+      return roomMembersList().filter(m => m.state !== 'offline').length;
+    }
+
+    function roomOthersStudying() {
+      if (!roomStore.current) return 0;
+      return Object.values(roomRt.members).filter(m => m.id !== roomMe().id && (roomMemberState(m) === 'studying' || roomMemberState(m) === 'focusing')).length;
+    }
+
     function roomStatusChip() {
       const map = {
-        connected: ['bg-emerald-500', 'Live', 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'],
-        connecting: ['bg-amber-400 animate-pulse', 'Connecting…', 'text-amber-700 dark:text-amber-300 bg-amber-500/10'],
-        reconnecting: ['bg-amber-400 animate-pulse', 'Reconnecting…', 'text-amber-700 dark:text-amber-300 bg-amber-500/10'],
-        offline: ['bg-slate-400', 'Offline', 'text-slate-500 bg-slate-500/10'],
-        unsupported: ['bg-rose-500', 'Unavailable', 'text-rose-600 bg-rose-500/10']
+        connected: ['bg-emerald-400', `Live (${Math.max(1, roomRt.connectedBrokers.length)}/${roomBrokerList().length})`, 'text-emerald-300 bg-emerald-500/15 border border-emerald-500/25'],
+        connecting: ['bg-amber-400 animate-pulse', 'Connecting…', 'text-amber-300 bg-amber-500/15 border border-amber-500/25'],
+        reconnecting: ['bg-amber-400 animate-pulse', 'Reconnecting…', 'text-amber-300 bg-amber-500/15 border border-amber-500/25'],
+        offline: ['bg-slate-400', 'Local', 'text-slate-400 bg-slate-500/15 border border-slate-500/20'],
+        unsupported: ['bg-rose-500', 'Unavailable', 'text-rose-300 bg-rose-500/15 border border-rose-500/25']
       };
       const [dot, label, cls] = map[roomRt.status] || map.offline;
       return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${cls}"><i class="w-1.5 h-1.5 rounded-full ${dot}"></i>${label}</span>`;
     }
 
     function roomStateText(m) {
-      const hid = m.isMe && m.hidden ? ' <span class="text-slate-400">(hidden from friends)</span>' : '';
+      const hid = m.isMe && m.hidden ? ' <span class="text-slate-400">(hidden)</span>' : '';
       if (m.state === 'studying') return `Studying ${m.subject ? escapeHtml(m.subject + (m.topic ? ' › ' + m.topic : '')) : ''}${hid}`.trim();
-      if (m.state === 'focusing') return 'In a focus session';
+      if (m.state === 'focusing') return m.goal ? `Focusing · ${escapeHtml(m.goal)}` : 'In a focus session';
       if (m.state === 'break') return 'On a break';
-      if (m.state === 'idle') return 'Online · not studying';
+      if (m.state === 'idle') return 'At a desk · ready';
       return 'Offline';
     }
 
-    function roomMemberCardHtml(m) {
-      const dots = { studying: 'bg-emerald-500 animate-pulse', focusing: 'bg-indigo-400 animate-pulse', break: 'bg-sky-400', idle: 'bg-slate-400', offline: 'bg-slate-300 dark:bg-slate-600' };
+    function roomAgo(ts) {
+      const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`;
+    }
+
+    // =========================================================================
+    // 3G-2. SATURN 3D LIBRARY ENGINE (Three.js r128)
+    // =========================================================================
+    const SaturnLibrary3D = {
+      renderer: null, scene: null, camera: null, raf: null, container: null, overlay: null,
+      zone: 'main', roomTitle: 'SATURN LIBRARY',
+      worldGroup: null, dynamicGroup: null,
+      chairMeshes: [], avatarHitMeshes: [], doorHitMeshes: [],
+      seatPositions: {}, avatarRecords: [],
+      camTarget: null, camPos: null, desiredPos: null, desiredTarget: null,
+      orbitYaw: 0, orbitPitch: 0.72, orbitDist: 24,
+      isDragging: false, dragMoved: false, lastPtr: { x: 0, y: 0 },
+      raycaster: null, mouse: null, hoveredChair: null, resizeObs: null, clock: null,
+
+      _makeTextTex(title, sub, w, h, bg, fg) {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg || '#13162b'; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#d4a24c'; ctx.lineWidth = 4; ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.fillStyle = fg || '#f1d493';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `600 ${Math.floor(h * (sub ? 0.34 : 0.42))}px Georgia, serif`;
+        ctx.fillText(title, w / 2, sub ? h * 0.4 : h * 0.52);
+        if (sub) {
+          ctx.fillStyle = '#a89f91';
+          ctx.font = `500 ${Math.floor(h * 0.19)}px Inter, sans-serif`;
+          ctx.fillText(sub, w / 2, h * 0.73);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        return tex;
+      },
+
+      _makeStarTex() {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 512);
+        g.addColorStop(0, '#070b1e'); g.addColorStop(1, '#151c42');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 512);
+        for (let i = 0; i < 65; i++) {
+          const x = Math.random() * 256, y = Math.random() * 512, r = 0.6 + Math.random() * 1.6;
+          ctx.fillStyle = i % 5 === 0 ? '#fce3a8' : '#dbeafe';
+          ctx.globalAlpha = 0.35 + Math.random() * 0.65;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        return new THREE.CanvasTexture(c);
+      },
+
+      mount(container, overlay, zone, roomTitle) {
+        if (typeof THREE === 'undefined') {
+          container.innerHTML = '<div class="h-full flex items-center justify-center text-sm text-slate-400 p-6 text-center">3D library needs Three.js (loading from CDN)…</div>';
+          return;
+        }
+        this.dispose();
+        this.container = container;
+        this.overlay = overlay;
+        this.zone = zone || 'main';
+        this.roomTitle = (roomTitle || 'SATURN LIBRARY').toUpperCase().slice(0, 26);
+
+        const w = Math.max(300, container.clientWidth || 720);
+        const h = Math.max(300, container.clientHeight || 520);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.15;
+        this.renderer.domElement.style.display = 'block';
+        this.renderer.domElement.style.width = '100%';
+        this.renderer.domElement.style.height = '100%';
+        container.innerHTML = '';
+        container.appendChild(this.renderer.domElement);
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x090c1b);
+
+        this.camera = new THREE.PerspectiveCamera(36, w / h, 0.5, 140);
+        this.raycaster = new THREE.Raycaster();
+        this.mouse = new THREE.Vector2();
+        this.clock = new THREE.Clock();
+
+        // Warm library lighting
+        const hemi = new THREE.HemisphereLight(0x9ab3f5, 0x261a14, 0.78);
+        this.scene.add(hemi);
+
+        const dir = new THREE.DirectionalLight(0xffe9c7, 0.85);
+        dir.position.set(10, 22, 14);
+        dir.castShadow = true;
+        dir.shadow.mapSize.width = 1024;
+        dir.shadow.mapSize.height = 1024;
+        dir.shadow.camera.near = 2;
+        dir.shadow.camera.far = 55;
+        dir.shadow.camera.left = -18; dir.shadow.camera.right = 18;
+        dir.shadow.camera.top = 15; dir.shadow.camera.bottom = -15;
+        this.scene.add(dir);
+
+        const warmCenter = new THREE.PointLight(0xffcb78, 0.9, 32);
+        warmCenter.position.set(0, 7.5, 1);
+        this.scene.add(warmCenter);
+
+        const warmFront = new THREE.PointLight(0xffd699, 0.55, 24);
+        warmFront.position.set(0, 5.5, 8);
+        this.scene.add(warmFront);
+
+        this.worldGroup = new THREE.Group();
+        this.dynamicGroup = new THREE.Group();
+        this.scene.add(this.worldGroup);
+        this.scene.add(this.dynamicGroup);
+
+        this.camPos = new THREE.Vector3(0, 18, 21);
+        this.camTarget = new THREE.Vector3(0, 0.6, 0.8);
+        this.desiredPos = this.camPos.clone();
+        this.desiredTarget = this.camTarget.clone();
+
+        this._buildZone();
+        this.syncMembers();
+        this.wholeHall(true);
+        this._bindEvents();
+
+        this.resizeObs = new ResizeObserver(() => this._onResize());
+        this.resizeObs.observe(container);
+
+        const loop = () => {
+          this.raf = requestAnimationFrame(loop);
+          this._animate();
+        };
+        loop();
+      },
+
+      setZone(zone) {
+        this.zone = zone === 'group' ? 'group' : 'main';
+        if (!this.scene) return;
+        this._buildZone();
+        this.syncMembers();
+        this.wholeHall(false);
+      },
+
+      _clearGroup(g) {
+        while (g && g.children.length) {
+          const ch = g.children[0];
+          g.remove(ch);
+        }
+      },
+
+      _buildZone() {
+        this._clearGroup(this.worldGroup);
+        this.chairMeshes = [];
+        this.doorHitMeshes = [];
+        this.seatPositions = {};
+        if (this.zone === 'group') this._buildGroupStudy();
+        else this._buildMainHall();
+      },
+
+      _addSaturnLamp(parent, x, y, z, scale) {
+        const s = scale || 1;
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        const brass = new THREE.MeshStandardMaterial({ color: 0xd9a84e, metalness: 0.65, roughness: 0.3 });
+        const glow = new THREE.MeshStandardMaterial({ color: 0xfff1c9, emissive: 0xffc864, emissiveIntensity: 1.15, roughness: 0.2 });
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * s, 0.2 * s, 0.08 * s, 16), brass);
+        base.position.y = 0.04 * s;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * s, 0.045 * s, 0.34 * s, 10), brass);
+        stem.position.y = 0.22 * s;
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18 * s, 16, 14), glow);
+        orb.position.y = 0.45 * s;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.28 * s, 0.025 * s, 8, 28), brass);
+        ring.position.y = 0.45 * s;
+        ring.rotation.x = Math.PI * 0.42;
+        ring.rotation.y = 0.3;
+        g.add(base, stem, orb, ring);
+        parent.add(g);
+      },
+
+      _addTubChair(parent, x, z, faceAngle, meta) {
+        const g = new THREE.Group();
+        g.position.set(x, 0, z);
+        g.rotation.y = faceAngle;
+
+        const cream = new THREE.MeshStandardMaterial({ color: 0xf0eadf, roughness: 0.72, metalness: 0.05 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xcfa049, metalness: 0.65, roughness: 0.32 });
+
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 18), gold);
+        base.position.y = 0.07; base.castShadow = true; base.receiveShadow = true;
+        const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.34, 18), cream);
+        cushion.position.y = 0.31; cushion.castShadow = true; cushion.receiveShadow = true;
+
+        // Curved tub backrest
+        const back = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.42, 0.46, 18, 1, true, Math.PI * 0.65, Math.PI * 1.7), cream);
+        back.material.side = THREE.DoubleSide;
+        back.position.y = 0.56; back.castShadow = true;
+
+        // Invisible hit cylinder for easy clicking
+        const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 1.0, 12), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = 0.5;
+        hit.userData = { type: 'chair', zone: meta.zone, tableId: meta.tableId, seatIdx: meta.seatIdx, chairGroup: g, baseMat: gold };
+
+        g.add(base, cushion, back, hit);
+        parent.add(g);
+        this.chairMeshes.push(hit);
+        this.seatPositions[`${meta.tableId}:${meta.seatIdx}`] = { x, z, angle: faceAngle, tableX: meta.tableX, tableZ: meta.tableZ };
+        return g;
+      },
+
+      _addBookshelfWall(parent, x, y, z, width, height, rotY) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.rotation.y = rotY || 0;
+        const wood = new THREE.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.8 });
+        const back = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.35), wood);
+        back.receiveShadow = true;
+        g.add(back);
+
+        const shelfCount = Math.max(3, Math.floor(height / 1.05));
+        const bookPalette = [0xd4a24c, 0x2a3b68, 0xe8dfc8, 0x8f4f28, 0x45587c, 0x6e2e38, 0xb88635, 0x1e2948];
+        for (let r = 0; r <= shelfCount; r++) {
+          const sy = -height / 2 + (r / shelfCount) * height;
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.1, 0.62), wood);
+          plank.position.set(0, sy, 0.14);
+          g.add(plank);
+          if (r < shelfCount) {
+            let bx = -width / 2 + 0.22;
+            let idx = (r * 13 + Math.abs(Math.floor(x * 7))) % bookPalette.length;
+            while (bx < width / 2 - 0.28) {
+              const bw = 0.16 + ((idx * 17) % 10) * 0.014;
+              const bh = 0.55 + ((idx * 23) % 10) * 0.025;
+              const bmat = new THREE.MeshStandardMaterial({ color: bookPalette[idx % bookPalette.length], roughness: 0.72 });
+              const bk = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.38), bmat);
+              bk.position.set(bx + bw / 2, sy + 0.05 + bh / 2, 0.18);
+              g.add(bk);
+              bx += bw + 0.03;
+              idx++;
+            }
+          }
+        }
+        parent.add(g);
+      },
+
+      _addArchedWindow(parent, x, y, z, rotY, starTex) {
+        const g = new THREE.Group();
+        g.position.set(x, y, z);
+        g.rotation.y = rotY || 0;
+        const gold = new THREE.MeshStandardMaterial({ color: 0xcfa049, metalness: 0.6, roughness: 0.35 });
+        const sky = new THREE.MeshBasicMaterial({ map: starTex });
+
+        const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.3), sky);
+        const arch = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20, 0, Math.PI), sky);
+        arch.position.y = 1.65;
+
+        const leftF = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.35, 0.14), gold); leftF.position.set(-0.78, 0, 0.04);
+        const rightF = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.35, 0.14), gold); rightF.position.set(0.78, 0, 0.04);
+        const botF = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.14, 0.18), gold); botF.position.set(0, -1.68, 0.05);
+        const topArch = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.06, 8, 24, Math.PI), gold); topArch.position.set(0, 1.65, 0.04);
+
+        g.add(pane, arch, leftF, rightF, botF, topArch);
+        parent.add(g);
+      },
+
+      _buildMainHall() {
+        const wg = this.worldGroup;
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x131932, roughness: 0.85, metalness: 0.08 });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1328, roughness: 0.9 });
+        const woodDark = new THREE.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.72 });
+        const walnut = new THREE.MeshStandardMaterial({ color: 0x6b4227, roughness: 0.55, metalness: 0.06 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xd4a24c, metalness: 0.65, roughness: 0.3 });
+        const starTex = this._makeStarTex();
+
+        // Floor & mahogany outer diorama frame
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(24.4, 0.4, 18.6), floorMat);
+        floor.position.set(0, -0.2, 0.4); floor.receiveShadow = true;
+        wg.add(floor);
+
+        const frontFrame = new THREE.Mesh(new THREE.BoxGeometry(25.0, 0.75, 0.65), woodDark);
+        frontFrame.position.set(0, -0.15, 9.8);
+        wg.add(frontFrame);
+
+        const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(25.0, 0.07, 0.7), gold);
+        frontTrim.position.set(0, 0.24, 9.8);
+        wg.add(frontTrim);
+
+        // Front "SATURN LIBRARY" plaque
+        const plaqueTex = this._makeTextTex(this.roomTitle, '', 512, 80, '#101428', '#f0d38c');
+        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.62), new THREE.MeshBasicMaterial({ map: plaqueTex }));
+        plaque.position.set(0, -0.14, 10.14);
+        wg.add(plaque);
+
+        // Walls (back, left, right)
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(25.0, 7.6, 0.45), wallMat);
+        backWall.position.set(0, 3.6, -9.0);
+        wg.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.6, 19.2), wallMat);
+        leftWall.position.set(-12.3, 3.6, 0.4);
+        wg.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.6, 19.2), wallMat);
+        rightWall.position.set(12.3, 3.6, 0.4);
+        wg.add(rightWall);
+
+        // Top wood cornice trim
+        const topBack = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.28, 0.6), woodDark);
+        topBack.position.set(0, 7.4, -9.0);
+        const topLeft = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.28, 19.2), woodDark);
+        topLeft.position.set(-12.3, 7.4, 0.4);
+        const topRight = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.28, 19.2), woodDark);
+        topRight.position.set(12.3, 7.4, 0.4);
+        wg.add(topBack, topLeft, topRight);
+
+        // Back wall 2-story mezzanine bookshelves (left & right of center stairs)
+        this._addBookshelfWall(wg, -7.2, 3.4, -8.55, 8.8, 6.6, 0);
+        this._addBookshelfWall(wg, 7.2, 3.4, -8.55, 8.8, 6.6, 0);
+
+        // Mezzanine walkway ledge & brass railing
+        [-7.2, 7.2].forEach(bx => {
+          const ledge = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.18, 0.9), woodDark);
+          ledge.position.set(bx, 3.55, -8.1);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.06, 0.06), gold);
+          rail.position.set(bx, 4.3, -7.7);
+          wg.add(ledge, rail);
+          for (let px = -4.2; px <= 4.2; px += 1.4) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6), gold);
+            post.position.set(bx + px, 3.94, -7.7);
+            wg.add(post);
+          }
+        });
+
+        // Left wall bookcase + windows; Right wall 5 arched starry windows
+        this._addBookshelfWall(wg, -11.85, 2.7, -3.0, 5.4, 5.2, Math.PI / 2);
+        [-5.6, -2.5, 0.6, 3.7, 6.8].forEach(wz => {
+          this._addArchedWindow(wg, 12.02, 3.3, wz, -Math.PI / 2, starTex);
+        });
+        [2.8, 6.2].forEach(wz => {
+          this._addArchedWindow(wg, -12.02, 3.3, wz, Math.PI / 2, starTex);
+        });
+
+        // Center Back: Elevated Stairs + Group Study Door + Glowing Saturn Emblem
+        const doorGroup = new THREE.Group();
+        for (let st = 0; st < 5; st++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 0.42), walnut);
+          step.position.set(0, 0.11 + st * 0.22, -6.2 - st * 0.38);
+          step.receiveShadow = true; step.castShadow = true;
+          doorGroup.add(step);
+        }
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.6, 6.9, 0.5), new THREE.MeshStandardMaterial({ color: 0x161c38, roughness: 0.75 }));
+        doorFrame.position.set(0, 3.5, -8.55);
+        const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.1, 0.16), woodDark);
+        doorPanel.position.set(0, 2.65, -8.28);
+        const doorRim = new THREE.Mesh(new THREE.BoxGeometry(2.48, 3.24, 0.1), gold);
+        doorRim.position.set(0, 2.65, -8.32);
+
+        // "Group Study" sign above door
+        const signTex = this._makeTextTex('Group Study', 'CABINS FOR 4–8', 320, 100, '#12162b', '#f2d38a');
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.85), new THREE.MeshBasicMaterial({ map: signTex }));
+        sign.position.set(0, 4.75, -8.25);
+
+        // Sculpted Glowing Saturn emblem above the sign
+        const satOrb = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 18), new THREE.MeshStandardMaterial({ color: 0xf4dc9c, emissive: 0xd99b38, emissiveIntensity: 0.55, roughness: 0.35 }));
+        satOrb.position.set(0, 6.05, -8.05);
+        const satRing = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.09, 10, 36), gold);
+        satRing.position.set(0, 6.05, -8.05);
+        satRing.rotation.x = Math.PI * 0.38; satRing.rotation.y = -0.25;
+        doorGroup.add(doorFrame, doorRim, doorPanel, sign, satOrb, satRing);
+
+        // Clickable invisible hit box for Group Study door & stairs
+        const doorHit = new THREE.Mesh(new THREE.BoxGeometry(3.8, 6.5, 2.8), new THREE.MeshBasicMaterial({ visible: false }));
+        doorHit.position.set(0, 3.2, -7.5);
+        doorHit.userData = { type: 'door' };
+        doorGroup.add(doorHit);
+        this.doorHitMeshes.push(doorHit);
+        wg.add(doorGroup);
+
+        // Two potted plants flanking the stairs
+        [-2.4, 2.4].forEach(px => {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0xeae4d8, roughness: 0.6 }));
+          pot.position.set(px, 0.28, -7.2);
+          const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), new THREE.MeshStandardMaterial({ color: 0x3b6e4c, roughness: 0.85 }));
+          bush.position.set(px, 0.85, -7.2);
+          wg.add(pot, bush);
+        });
+
+        // Golden orbital rings on the floor
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xc99a45, transparent: true, opacity: 0.38, side: THREE.DoubleSide });
+        [4.2, 7.6, 10.6].forEach(rad => {
+          const r = new THREE.Mesh(new THREE.RingGeometry(rad - 0.045, rad + 0.045, 72), ringMat);
+          r.rotation.x = -Math.PI / 2;
+          r.scale.set(1.08, 0.62, 1);
+          r.position.set(0, 0.015, -0.5);
+          wg.add(r);
+        });
+
+        // 6 Rectangular Main Hall Tables (2 rows x 3 cols)
+        const rectRows = [-3.0, 1.3];
+        const rectCols = [-6.4, 0, 6.4];
+        let rIdx = 1;
+        rectRows.forEach(rz => {
+          rectCols.forEach(rx => {
+            const tid = `main-${rIdx++}`;
+            const top = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.14, 1.85), walnut);
+            top.position.set(rx, 0.88, rz); top.castShadow = true; top.receiveShadow = true;
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.42, 0.84, 14), gold);
+            leg.position.set(rx, 0.42, rz); leg.castShadow = true;
+            wg.add(top, leg);
+            this._addSaturnLamp(wg, rx, 0.95, rz, 0.95);
+
+            // 4 tub chairs (2 left, 2 right)
+            const chairOffsets = [
+              [-2.05, -0.45, Math.PI / 2],
+              [-2.05, 0.45, Math.PI / 2],
+              [2.05, -0.45, -Math.PI / 2],
+              [2.05, 0.45, -Math.PI / 2]
+            ];
+            chairOffsets.forEach(([ox, oz, ang], si) => {
+              this._addTubChair(wg, rx + ox, rz + oz, ang, { zone: 'main', tableId: tid, seatIdx: si, tableX: rx, tableZ: rz });
+            });
+          });
+        });
+
+        // 5 Front Round "Tables for two" (with dynamic 3rd chair when both seats are taken!)
+        const pairXs = [-8.4, -4.2, 0, 4.2, 8.4];
+        const occ = libOccupantsByTable();
+        pairXs.forEach((px, i) => {
+          const tid = `pair-${i + 1}`;
+          const pz = 6.2;
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.14, 28), walnut);
+          top.position.set(px, 0.88, pz); top.castShadow = true; top.receiveShadow = true;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.4, 0.84, 16), gold);
+          leg.position.set(px, 0.42, pz); leg.castShadow = true;
+          wg.add(top, leg);
+          this._addSaturnLamp(wg, px, 0.95, pz, 0.88);
+
+          // Floor gold ring around each Table for two
+          const pr = new THREE.Mesh(new THREE.RingGeometry(1.88, 1.94, 48), ringMat);
+          pr.rotation.x = -Math.PI / 2; pr.position.set(px, 0.016, pz);
+          wg.add(pr);
+
+          // 2 base chairs + 3rd chair appears when 2+ people are at this table
+          const seats = [
+            [-1.55, 0.15, Math.PI / 2],
+            [1.55, 0.15, -Math.PI / 2]
+          ];
+          const count = (occ[tid] || []).length;
+          if (count >= 2) seats.push([0, -1.55, 0]);
+          seats.forEach(([ox, oz, ang], si) => {
+            this._addTubChair(wg, px + ox, pz + oz, ang, { zone: 'main', tableId: tid, seatIdx: si, tableX: px, tableZ: pz });
+          });
+        });
+      },
+
+      _buildGroupStudy() {
+        const wg = this.worldGroup;
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x131932, roughness: 0.85 });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x0e1328, roughness: 0.9 });
+        const woodDark = new THREE.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.72 });
+        const walnut = new THREE.MeshStandardMaterial({ color: 0x6b4227, roughness: 0.55 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xd4a24c, metalness: 0.65, roughness: 0.3 });
+        const glass = new THREE.MeshPhysicalMaterial({ color: 0x9bb7f0, transparent: true, opacity: 0.14, roughness: 0.1, metalness: 0.1 });
+        const starTex = this._makeStarTex();
+
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(32.0, 0.4, 11.4), floorMat);
+        floor.position.set(0, -0.2, 0.5); floor.receiveShadow = true;
+        wg.add(floor);
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(32.4, 6.8, 0.45), wallMat);
+        backWall.position.set(0, 3.2, -5.2);
+        wg.add(backWall);
+
+        // Tall arched starry windows along the back wall
+        for (let wx = -13.2; wx <= 13.2; wx += 3.3) {
+          this._addArchedWindow(wg, wx, 3.0, -4.94, 0, starTex);
+        }
+
+        // Front brass & glass railing
+        const frontRail = new THREE.Mesh(new THREE.BoxGeometry(32.0, 0.08, 0.08), gold);
+        frontRail.position.set(0, 1.5, 6.0);
+        const frontGlass = new THREE.Mesh(new THREE.BoxGeometry(32.0, 1.4, 0.05), glass);
+        frontGlass.position.set(0, 0.75, 6.0);
+        wg.add(frontRail, frontGlass);
+
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xc99a45, transparent: true, opacity: 0.4, side: THREE.DoubleSide });
+        const cabinXs = [-12.4, -6.2, 0, 6.2, 12.4];
+
+        cabinXs.forEach((cx, i) => {
+          const tid = `cabin-${i + 1}`;
+          const cz = 0.8;
+
+          // Glass divider walls between cabins
+          if (i < cabinXs.length - 1) {
+            const dx = cx + 3.1;
+            const divGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.8, 10.6), glass);
+            divGlass.position.set(dx, 1.4, 0.6);
+            const divTop = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 10.7), gold);
+            divTop.position.set(dx, 2.82, 0.6);
+            const divPost = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.85, 0.11), gold);
+            divPost.position.set(dx, 1.42, 5.95);
+            wg.add(divGlass, divTop, divPost);
+          }
+
+          // Large round walnut group table
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.15, 32), walnut);
+          top.position.set(cx, 0.88, cz); top.castShadow = true; top.receiveShadow = true;
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.55, 0.84, 18), gold);
+          leg.position.set(cx, 0.42, cz); leg.castShadow = true;
+          wg.add(top, leg);
+          this._addSaturnLamp(wg, cx, 0.96, cz, 1.15);
+
+          const cr = new THREE.Mesh(new THREE.RingGeometry(2.58, 2.65, 56), ringMat);
+          cr.rotation.x = -Math.PI / 2; cr.position.set(cx, 0.016, cz);
+          wg.add(cr);
+
+          // 8 tub chairs around each cabin table
+          for (let s = 0; s < 8; s++) {
+            const a = (s / 8) * Math.PI * 2 + Math.PI / 8;
+            const chX = cx + Math.cos(a) * 2.28;
+            const chZ = cz + Math.sin(a) * 2.28;
+            const face = Math.atan2(cx - chX, cz - chZ);
+            this._addTubChair(wg, chX, chZ, face, { zone: 'group', tableId: tid, seatIdx: s, tableX: cx, tableZ: cz });
+          }
+        });
+      },
+
+      _createAvatarMesh(member) {
+        const l = Object.assign(defaultAvatarLook(), member.look || {});
+        const g = new THREE.Group();
+        const skinM = new THREE.MeshStandardMaterial({ color: l.skin, roughness: 0.65 });
+        const hairM = new THREE.MeshStandardMaterial({ color: l.hairColor, roughness: 0.8 });
+        const outM = new THREE.MeshStandardMaterial({ color: l.outfit, roughness: 0.72 });
+        const pantsM = new THREE.MeshStandardMaterial({ color: 0x262b40, roughness: 0.85 });
+
+        // Seated legs
+        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.24), pantsM); legL.position.set(-0.11, 0.32, 0.16);
+        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.24), pantsM); legR.position.set(0.11, 0.32, 0.16);
+        // Torso
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, 0.56, 14), outM);
+        torso.position.set(0, 0.72, 0); torso.castShadow = true;
+        // Arms angled toward desk
+        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.42, 8), outM);
+        armL.position.set(-0.24, 0.78, 0.16); armL.rotation.x = Math.PI * 0.36; armL.rotation.z = 0.15;
+        const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.42, 8), outM);
+        armR.position.set(0.24, 0.78, 0.16); armR.rotation.x = Math.PI * 0.36; armR.rotation.z = -0.15;
+        // Head
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), skinM);
+        head.position.set(0, 1.22, 0.02); head.castShadow = true;
+        // Hair cap
+        const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairM);
+        hairCap.position.set(0, 1.25, 0.0);
+        g.add(legL, legR, torso, armL, armR, head, hairCap);
+
+        if (l.hair === 'long' || l.hair === 'bob') {
+          const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.42, l.hair === 'long' ? 0.44 : 0.26, 0.16), hairM);
+          backHair.position.set(0, l.hair === 'long' ? 1.02 : 1.12, -0.15);
+          g.add(backHair);
+        } else if (l.hair === 'bun') {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), hairM);
+          bun.position.set(0, 1.48, -0.1);
+          g.add(bun);
+        } else if (l.hair === 'curly') {
+          const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), hairM);
+          puff.position.set(0, 1.32, -0.02);
+          g.add(puff);
+        }
+
+        if (l.hat === 'beret') {
+          const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.22, 0.09, 16), outM);
+          beret.position.set(0.03, 1.46, 0); beret.rotation.z = -0.14;
+          g.add(beret);
+        } else if (l.hat === 'beanie') {
+          const bean = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), outM);
+          bean.position.set(0, 1.28, 0);
+          g.add(bean);
+        } else if (l.hat === 'cap') {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), outM);
+          cap.position.set(0, 1.28, 0);
+          const brim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.2), outM);
+          brim.position.set(0, 1.32, 0.22);
+          g.add(cap, brim);
+        }
+
+        // Desk Study Prop (Book / Tablet / Laptop)
+        const propG = new THREE.Group();
+        propG.position.set(0, 0.96, 0.62);
+        const prop = member.prop || 'book';
+        if (prop === 'laptop') {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.32), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 }));
+          const lid = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.30, 0.03), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5 }));
+          lid.position.set(0, 0.15, 0.15); lid.rotation.x = 0.25;
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), new THREE.MeshBasicMaterial({ color: 0xbae6fd }));
+          scr.position.set(0, 0.15, 0.13); scr.rotation.x = 0.25; scr.rotation.y = Math.PI;
+          propG.add(base, lid, scr);
+        } else if (prop === 'tablet') {
+          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.26), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
+          tab.rotation.x = -0.18;
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.20), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+          scr.rotation.x = -Math.PI / 2 - 0.18; scr.position.y = 0.02;
+          propG.add(tab, scr);
+        } else {
+          // Open Book
+          const cover = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.025, 0.32), new THREE.MeshStandardMaterial({ color: 0x5c341f, roughness: 0.8 }));
+          const pageL = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.03, 0.28), new THREE.MeshStandardMaterial({ color: 0xfaf3e0, roughness: 0.9 }));
+          pageL.position.set(-0.11, 0.02, 0); pageL.rotation.z = -0.08;
+          const pageR = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.03, 0.28), new THREE.MeshStandardMaterial({ color: 0xfaf3e0, roughness: 0.9 }));
+          pageR.position.set(0.11, 0.02, 0); pageR.rotation.z = 0.08;
+          propG.add(cover, pageL, pageR);
+        }
+        g.add(propG);
+
+        // Hit collider for clicking a person
+        const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.5, 10), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = 0.8;
+        hit.userData = { type: 'avatar', memberId: member.id };
+        g.add(hit);
+        this.avatarHitMeshes.push(hit);
+
+        return g;
+      },
+
+      syncMembers() {
+        if (!this.scene || !this.dynamicGroup) return;
+        // Rebuild main hall chairs if a Table-for-two crossed the 2-person threshold
+        if (this.zone === 'main') {
+          const occ = libOccupantsByTable();
+          for (let i = 1; i <= 5; i++) {
+            const tid = `pair-${i}`;
+            const has3rd = !!this.seatPositions[`${tid}:2`];
+            const needs3rd = (occ[tid] || []).length >= 2;
+            if (has3rd !== needs3rd) { this._buildZone(); break; }
+          }
+        }
+        this._clearGroup(this.dynamicGroup);
+        this.avatarHitMeshes = [];
+        this.avatarRecords = [];
+        if (this.overlay) this.overlay.innerHTML = '';
+
+        const list = roomMembersList().filter(m => m.state !== 'offline');
+        list.forEach(m => {
+          const s = m.seat || { zone: 'main', tableId: 'pair-3', seatIdx: 0 };
+          if (s.zone !== this.zone) return;
+          const pos = this.seatPositions[`${s.tableId}:${s.seatIdx}`] || this.seatPositions[`${s.tableId}:0`];
+          if (!pos) return;
+          const mesh = this._createAvatarMesh(m);
+          mesh.position.set(pos.x, 0, pos.z);
+          mesh.rotation.y = pos.angle;
+          this.dynamicGroup.add(mesh);
+
+          // Create floating HTML nameplate pill
+          let pill = null;
+          if (this.overlay) {
+            pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'lib-nameplate ' + (m.isMe ? 'lib-nameplate-me' : 'lib-nameplate-other');
+            const dotColor = m.state === 'studying' || m.state === 'focusing' ? '#34d399' : m.state === 'break' ? '#60a5fa' : '#94a3b8';
+            pill.innerHTML = `<span class="lib-dot" style="background:${dotColor}"></span><span>${escapeHtml(m.name)}</span>`;
+            pill.onclick = (ev) => { ev.stopPropagation(); libInspectMember(m.id); };
+            this.overlay.appendChild(pill);
+          }
+          this.avatarRecords.push({ member: m, mesh, pill, anchor: new THREE.Vector3(pos.x, 1.88, pos.z), studying: m.state === 'studying' || m.state === 'focusing' });
+        });
+      },
+
+      wholeHall(instant) {
+        if (!this.camera) return;
+        this.orbitYaw = 0;
+        if (this.zone === 'group') {
+          this.orbitPitch = 0.68; this.orbitDist = 17.5;
+          this.desiredTarget.set(0, 0.7, 0.8);
+        } else {
+          this.orbitPitch = 0.72; this.orbitDist = 25.5;
+          this.desiredTarget.set(0, 0.4, 0.8);
+        }
+        this._updateDesiredFromOrbit();
+        if (instant) { this.camPos.copy(this.desiredPos); this.camTarget.copy(this.desiredTarget); }
+      },
+
+      focusMe() {
+        const me = roomMe();
+        const s = me.seat || { zone: this.zone, tableId: this.zone === 'group' ? 'cabin-2' : 'pair-3', seatIdx: 0 };
+        if (s.zone !== this.zone) { libSetZone(s.zone); return; }
+        const pos = this.seatPositions[`${s.tableId}:${s.seatIdx}`] || this.seatPositions[`${s.tableId}:0`];
+        if (!pos) { this.wholeHall(false); return; }
+        this.desiredTarget.set(pos.tableX, 0.9, pos.tableZ);
+        this.orbitYaw = 0.24;
+        this.orbitPitch = 0.54;
+        this.orbitDist = 8.4;
+        this._updateDesiredFromOrbit();
+      },
+
+      zoom(delta) {
+        this.orbitDist = Math.max(5.5, Math.min(34, this.orbitDist + delta));
+        this._updateDesiredFromOrbit();
+      },
+
+      _updateDesiredFromOrbit() {
+        const h = Math.sin(this.orbitPitch) * this.orbitDist;
+        const r = Math.cos(this.orbitPitch) * this.orbitDist;
+        this.desiredPos.set(
+          this.desiredTarget.x + Math.sin(this.orbitYaw) * r,
+          this.desiredTarget.y + h,
+          this.desiredTarget.z + Math.cos(this.orbitYaw) * r
+        );
+      },
+
+      _bindEvents() {
+        const dom = this.renderer.domElement;
+        dom.addEventListener('pointerdown', (e) => {
+          this.isDragging = true; this.dragMoved = false;
+          this.lastPtr = { x: e.clientX, y: e.clientY };
+        });
+        dom.addEventListener('pointermove', (e) => {
+          if (this.isDragging) {
+            const dx = e.clientX - this.lastPtr.x, dy = e.clientY - this.lastPtr.y;
+            if (Math.abs(dx) + Math.abs(dy) > 3) this.dragMoved = true;
+            this.lastPtr = { x: e.clientX, y: e.clientY };
+            this.orbitYaw = Math.max(-0.85, Math.min(0.85, this.orbitYaw - dx * 0.005));
+            this.orbitPitch = Math.max(0.32, Math.min(1.12, this.orbitPitch + dy * 0.004));
+            this._updateDesiredFromOrbit();
+            return;
+          }
+          // Hover cursor feedback
+          const hit = this._pick(e);
+          dom.style.cursor = hit ? 'pointer' : 'grab';
+        });
+        const onUp = (e) => {
+          if (this.isDragging && !this.dragMoved) {
+            const hit = this._pick(e);
+            if (hit) {
+              const ud = hit.object.userData;
+              if (ud.type === 'chair') libSitAt(ud.zone, ud.tableId, ud.seatIdx);
+              else if (ud.type === 'avatar') libInspectMember(ud.memberId);
+              else if (ud.type === 'door') libSetZone('group');
+            }
+          }
+          this.isDragging = false;
+        };
+        dom.addEventListener('pointerup', onUp);
+        dom.addEventListener('pointerleave', () => { this.isDragging = false; });
+        dom.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          this.zoom(e.deltaY > 0 ? 1.8 : -1.8);
+        }, { passive: false });
+      },
+
+      _pick(e) {
+        if (!this.renderer || !this.camera) return null;
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        this.raycaster.setFromCamera(this.mouse, this.camera);
+        const targets = [...this.avatarHitMeshes, ...this.chairMeshes, ...this.doorHitMeshes];
+        const hits = this.raycaster.intersectObjects(targets, false);
+        return hits.length ? hits[0] : null;
+      },
+
+      _onResize() {
+        if (!this.renderer || !this.camera || !this.container) return;
+        const w = Math.max(260, this.container.clientWidth);
+        const h = Math.max(260, this.container.clientHeight);
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+      },
+
+      _animate() {
+        if (!this.renderer || !this.scene || !this.camera) return;
+        const t = this.clock ? this.clock.getElapsedTime() : 0;
+        this.camPos.lerp(this.desiredPos, 0.1);
+        this.camTarget.lerp(this.desiredTarget, 0.1);
+        this.camera.position.copy(this.camPos);
+        this.camera.lookAt(this.camTarget);
+
+        // Subtle avatar study breathing + project 2D nameplates
+        const w = this.container ? this.container.clientWidth : 1;
+        const h = this.container ? this.container.clientHeight : 1;
+        this.avatarRecords.forEach((rec, i) => {
+          if (rec.studying) rec.mesh.position.y = Math.sin(t * 2.1 + i) * 0.018;
+          else rec.mesh.position.y = 0;
+          if (rec.pill) {
+            const v = rec.anchor.clone().project(this.camera);
+            if (v.z < 1 && v.x >= -1.05 && v.x <= 1.05 && v.y >= -1.05 && v.y <= 1.05) {
+              rec.pill.style.display = 'inline-flex';
+              rec.pill.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+              rec.pill.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+            } else {
+              rec.pill.style.display = 'none';
+            }
+          }
+        });
+
+        this.renderer.render(this.scene, this.camera);
+      },
+
+      dispose() {
+        if (this.raf) { cancelAnimationFrame(this.raf); this.raf = null; }
+        if (this.resizeObs) { try { this.resizeObs.disconnect(); } catch (e) {} this.resizeObs = null; }
+        if (this.renderer) { try { this.renderer.dispose(); } catch (e) {} this.renderer = null; }
+        this.scene = null; this.camera = null; this.container = null; this.overlay = null;
+        this.chairMeshes = []; this.avatarHitMeshes = []; this.doorHitMeshes = []; this.avatarRecords = [];
+      }
+    };
+
+    function libInspectMember(memberId) {
+      roomUI.selectedMemberId = roomUI.selectedMemberId === memberId ? null : memberId;
+      const pop = document.getElementById('lib-member-popover');
+      if (pop) pop.innerHTML = renderMemberPopoverHtml();
+    }
+
+    function renderMemberPopoverHtml() {
+      if (!roomUI.selectedMemberId) return '';
+      const m = roomMembersList().find(x => x.id === roomUI.selectedMemberId);
+      if (!m) return '';
       const live = roomLiveSecs(m);
-      const showClock = m.state === 'studying' || m.state === 'focusing';
       return `
-        <div class="lift ${CARD} p-4 flex items-start gap-3 ${m.state === 'offline' ? 'opacity-60' : ''}">
-          <div class="relative w-11 h-11 shrink-0 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-2xl">
-            ${m.emoji}<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white dark:ring-slate-900 ${dots[m.state]}"></span>
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-semibold truncate">${escapeHtml(m.name)}${m.isMe ? ' <span class="text-slate-400 font-normal">(you)</span>' : ''}</span>
-              ${showClock ? `<span data-room-live="${m.id}" class="text-xs font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">${formatTimerClock(live)}</span>` : ''}
+        <div class="absolute bottom-3 left-3 z-20 w-72 max-w-[calc(100%-1.5rem)] rounded-2xl bg-slate-950/92 border border-indigo-400/35 p-3.5 shadow-2xl backdrop-blur-md text-slate-100 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${libAvatarThumbSvg(m.look, 36)}
+              <div class="min-w-0">
+                <div class="text-sm font-semibold truncate">${escapeHtml(m.name)}${m.isMe ? ' <span class="text-indigo-300 text-xs">(you)</span>' : ''}</div>
+                <div class="text-[11px] text-slate-400 truncate">${roomStateText(m)}</div>
+              </div>
             </div>
-            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${roomStateText(m)}</div>
-            <div class="mt-2.5 flex items-center justify-between">
-              <span class="text-[11px] text-slate-400">Today <b class="text-slate-700 dark:text-slate-200 tabular-nums">${fmtStudyTime(m.today)}</b></span>
-              ${m.isMe ? '' : `<span class="flex items-center gap-1">
-                ${m.state === 'idle' || m.state === 'offline' ? `<button type="button" onclick="roomSendCheer('${m.id}', 'come')" title="Nudge to study" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">📣 Nudge</button>` : ''}
-                <button type="button" onclick="roomSendCheer('${m.id}', 'clap')" title="Cheer" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20">👏 Cheer</button>
-              </span>`}
-            </div>
+            <button type="button" onclick="libInspectMember(null)" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg">✕</button>
           </div>
+          ${m.goal ? `<div class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">🎯 ${escapeHtml(m.goal)}</div>` : ''}
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>Today: <b class="text-slate-200">${fmtStudyTime(m.today)}</b></span>
+            ${live > 0 ? `<span class="font-semibold text-emerald-300 tabular-nums">Live ${formatTimerClock(live)}</span>` : ''}
+          </div>
+          ${m.isMe ? '' : `<div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" onclick="roomSendCheer('${m.id}','clap')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200">👏 Cheer</button>
+            ${m.state === 'idle' ? `<button type="button" onclick="roomSendCheer('${m.id}','come')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">📣 Nudge</button>` : ''}
+            ${m.sharedTimer ? `<button type="button" onclick="libJoinSharedTimer('${m.id}')" class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950">Join timer (${m.sharedTimer.mins}m)</button>` : ''}
+          </div>`}
+        </div>`;
+    }
+
+    // ---- Shared UI Blocks ----
+    function renderPublicRoomsInnerHtml() {
+      const rooms = roomPublicList();
+      const statusDot = roomRt.pubStatus === 'connected'
+        ? '<span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><i class="w-1.5 h-1.5 rounded-full bg-emerald-400"></i>Live directory</span>'
+        : '<span class="text-[11px] text-slate-400">Syncing public rooms…</span>';
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-display text-lg font-semibold">Public Study Rooms</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Open libraries anyone can see and join. Private rooms are never shown here and require a room code.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            ${statusDot}
+            <button type="button" onclick="roomPublicConnect(); roomRefreshPublicDom()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Refresh</button>
+          </div>
+        </div>
+        ${rooms.length === 0 ? `
+          <div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-6 text-center space-y-1.5">
+            <p class="text-sm font-medium text-slate-600 dark:text-slate-300">No public libraries are open right now</p>
+            <p class="text-xs text-slate-400">Create a room above with <b>Public</b> selected and it will appear here for anyone to join.</p>
+          </div>` : `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${rooms.map(r => `
+              <div class="rounded-xl border ${r.isCurrent ? 'border-indigo-400/60 bg-indigo-500/10' : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70'} p-4 flex flex-col justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-sm truncate">${escapeHtml(r.name)}</span>
+                    <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">🌐 Public</span>
+                  </div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">${r.count} here · ${r.studying} studying · Host: ${escapeHtml(r.host)}</div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800/80">
+                  <span class="text-[11px] font-mono text-slate-400">${roomFmtCode(r.code)}</span>
+                  ${r.isCurrent
+                    ? '<span class="text-xs font-semibold text-indigo-500">You\u2019re here</span>'
+                    : `<button type="button" onclick="roomJoinPublic('${r.code}', '${escapeHtml(r.name).replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950 transition-colors">Join library</button>`}
+                </div>
+              </div>`).join('')}
+          </div>`}`;
+    }
+
+    function renderZoneSeatingStripHtml() {
+      const occ = libOccupantsByTable();
+      const me = roomMe();
+      const isGroup = roomUI.zone === 'group';
+      const items = isGroup
+        ? libTableList('group')
+        : libTableList('main').filter(t => t.kind === 'pair');
+
+      const title = isGroup ? 'Cabins' : 'Tables for two';
+      const sub = isGroup
+        ? 'For groups of 4 to 8. If there are two or three of you, try a table for two in the main hall.'
+        : 'For studying in a pair. A third chair appears when both seats are taken. For 4 to 8 people, go up to Group Study.';
+
+      return `
+        <div class="${CARD} p-5 space-y-3">
+          <div>
+            <h2 class="font-display text-lg font-semibold">${title}</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${sub}</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            ${items.map(t => {
+              const people = occ[t.id] || [];
+              const cap = t.expandable ? (people.length >= 2 ? 3 : 2) : t.max;
+              const isMine = me.seat && me.seat.tableId === t.id;
+              const names = people.length
+                ? people.map(p => p.isMe ? 'You' : p.name).join(', ')
+                : 'Empty';
+              return `
+                <button type="button" onclick="libSitAt('${roomUI.zone}','${t.id}')"
+                  class="text-left rounded-xl p-3 border transition-all ${isMine ? 'border-indigo-400 bg-indigo-500/12 shadow-xs' : 'border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/50 bg-slate-50/60 dark:bg-slate-900/50'}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold">${t.label}</span>
+                    <span class="text-[11px] tabular-nums ${people.length ? 'text-indigo-400 font-semibold' : 'text-slate-400'}">${people.length} of ${cap}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-1">${escapeHtml(names)}</div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    function renderStudyTogetherBlockHtml() {
+      const me = roomMe();
+      const myTable = me.seat ? me.seat.tableId : null;
+      const peers = roomMembersList().filter(m => !m.isMe && m.state !== 'offline' && m.sharedTimer && (!myTable || (m.seat && m.seat.tableId === myTable)));
+      const anyPeer = peers[0] || roomMembersList().find(m => !m.isMe && m.state !== 'offline' && m.sharedTimer);
+      return `
+        <div class="space-y-2.5 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+          <div class="text-xs font-semibold">Study together <span class="font-normal text-slate-400">(optional)</span></div>
+          ${anyPeer ? `
+            <div class="rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/80 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate">${escapeHtml(anyPeer.name)}\u2019s session</div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(anyPeer.sharedTimer.goal || 'Focus')}, ~${Math.max(1, Math.round((anyPeer.sharedTimer.remSecs || anyPeer.sharedTimer.mins * 60) / 60))} min</div>
+              </div>
+              <button type="button" onclick="libJoinSharedTimer('${anyPeer.id}')" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-slate-950 text-xs font-semibold">Join</button>
+            </div>` : ''}
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Everyone at the table keeps their own timer and goal unless they choose to join one.</p>
+          <button type="button" onclick="libToggleShareTimer()"
+            class="w-full px-3 py-2 rounded-xl text-xs font-semibold border transition-colors ${me.shareTimer ? 'bg-indigo-500/15 border-indigo-400 text-indigo-600 dark:text-indigo-200' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}">
+            ${me.shareTimer ? '✓ Sharing my timer and goal' : 'Share my timer and goal'}
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="libChangeSeatRandom()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Change seat</button>
+            <button type="button" onclick="confirmLeaveRoom()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-rose-400 hover:bg-rose-500/10">Leave library</button>
+          </div>
+          <p class="text-[10px] text-slate-400 leading-relaxed">Tap an empty chair to sit there, a person to see what they\u2019re doing, or the door up the steps for Group Study.</p>
         </div>`;
     }
 
@@ -4443,18 +6049,18 @@
       const max = Math.max(1, ...rows.map(r => r[key]));
       const medals = ['🥇', '🥈', '🥉'];
       return `
-        <div class="${CARD} p-5 space-y-4">
+        <div class="${CARD} p-5 space-y-3.5">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold">Leaderboard</h2>
             <div class="flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-[11px] font-semibold">
-              ${[['today', 'Today'], ['week', '7 days']].map(([k, l]) => `<button type="button" onclick="roomUI.board='${k}'; renderCurrentView()" class="px-2.5 py-1 rounded-md ${(roomUI.board || 'today') === k ? 'bg-white dark:bg-slate-700 shadow-xs' : 'text-slate-500'}">${l}</button>`).join('')}
+              ${[['today', 'Today'], ['week', '7 days']].map(([k, l]) => `<button type="button" onclick="roomUI.board='${k}'; roomSyncLibraryUI()" class="px-2.5 py-1 rounded-md ${(roomUI.board || 'today') === k ? 'bg-white dark:bg-slate-700 shadow-xs' : 'text-slate-500'}">${l}</button>`).join('')}
             </div>
           </div>
-          <div class="space-y-3">
+          <div class="space-y-2.5">
             ${rows.map((r, i) => `
-              <div class="space-y-1.5">
+              <div class="space-y-1">
                 <div class="flex items-center justify-between gap-2 text-xs">
-                  <span class="truncate font-medium">${r[key] > 0 && i < 3 ? medals[i] : `<span class="inline-block w-4 text-center text-slate-400">${i + 1}</span>`} ${r.emoji} ${escapeHtml(r.name)}${r.isMe ? ' <span class="text-slate-400">(you)</span>' : ''}</span>
+                  <span class="truncate font-medium">${r[key] > 0 && i < 3 ? medals[i] : `<span class="inline-block w-4 text-center text-slate-400">${i + 1}</span>`} ${escapeHtml(r.name)}${r.isMe ? ' <span class="text-slate-400">(you)</span>' : ''}</span>
                   <span class="tabular-nums font-semibold">${fmtStudyTime(r[key])}</span>
                 </div>
                 <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-amber-300" style="width:${(r[key] / max) * 100}%"></div></div>
@@ -4471,114 +6077,309 @@
         <div class="${CARD} p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-semibold">Group Goal <span class="text-slate-400 font-normal">· 7 days</span></h2>
-            <button type="button" onclick="openRoomGoalModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20">${g ? 'Change' : 'Set goal'}</button>
+            <button type="button" onclick="openRoomGoalModal()" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20">${g ? 'Change' : 'Set goal'}</button>
           </div>
           ${g ? `
             <div class="flex items-baseline justify-between"><span class="font-display text-2xl tabular-nums">${fmtStudyTime(total)}</span><span class="text-xs text-slate-500 dark:text-slate-400">of ${g.hours}h together</span></div>
             <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-amber-300 transition-all duration-700" style="width:${pct}%"></div></div>
             <p class="text-[11px] text-slate-400">${pct >= 100 ? '🎉 Goal reached — amazing teamwork!' : `Set by ${escapeHtml(g.name || 'a friend')}`}</p>`
-          : '<p class="text-xs text-slate-400">Pick a number of hours to study together this week. Everyone\u2019s time adds up.</p>'}
+          : '<p class="text-xs text-slate-400">Pick a shared weekly hours target. Everyone\u2019s study time adds up.</p>'}
         </div>`;
     }
 
-    function roomAgo(ts) {
-      const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-      return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : `${Math.floor(s / 3600)}h ago`;
+    function roomActivityHtml() {
+      return `
+        <div class="${CARD} p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Activity & Cheers</h2>
+            <button type="button" onclick="roomSendCheer('all', 'clap')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20">👏 Cheer all</button>
+          </div>
+          ${roomRt.feed.length === 0
+            ? '<p class="text-xs text-slate-400">Joins, cheers and study sessions appear here live.</p>'
+            : `<div class="space-y-2">${roomRt.feed.slice(0, 6).map(f => `<div class="flex items-start justify-between gap-3 text-xs"><span>${escapeHtml(f.text)}</span><span class="text-slate-400 shrink-0">${roomAgo(f.t)}</span></div>`).join('')}</div>`}
+        </div>`;
+    }
+
+    // Lightweight in-place sync so the 3D WebGL canvas NEVER flickers on MQTT/timer updates
+    function roomSyncLibraryUI() {
+      if (!roomStore.current) return;
+      const list = roomMembersList();
+      const online = list.filter(m => m.state !== 'offline');
+      const studying = online.filter(m => m.state === 'studying' || m.state === 'focusing').length;
+      const me = roomMe();
+
+      const subEl = document.getElementById('lib-header-sub');
+      if (subEl) subEl.textContent = `${online.length} here, ${studying} studying`;
+
+      const chipEl = document.getElementById('lib-status-chip');
+      if (chipEl) chipEl.innerHTML = roomStatusChip();
+
+      const mainTab = document.getElementById('lib-tab-main');
+      const grpTab = document.getElementById('lib-tab-group');
+      if (mainTab && grpTab) {
+        mainTab.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ' + (roomUI.zone === 'main' ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40' : 'text-slate-400 hover:text-slate-200');
+        grpTab.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ' + (roomUI.zone === 'group' ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40' : 'text-slate-400 hover:text-slate-200');
+      }
+
+      ['book', 'tablet', 'laptop'].forEach(p => {
+        const b = document.getElementById('lib-prop-' + p);
+        if (!b) return;
+        b.className = 'flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border text-xs font-medium transition-all ' +
+          (me.prop === p ? 'border-indigo-400 bg-indigo-500/15 text-indigo-600 dark:text-indigo-200 shadow-xs' : 'border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:border-slate-400');
+      });
+
+      const lookThumb = document.getElementById('lib-look-thumb');
+      if (lookThumb) lookThumb.innerHTML = libAvatarThumbSvg(me.look, 38);
+
+      const stWrap = document.getElementById('lib-study-together');
+      if (stWrap) stWrap.innerHTML = renderStudyTogetherBlockHtml();
+
+      const seatsWrap = document.getElementById('lib-seating-strip');
+      if (seatsWrap) seatsWrap.innerHTML = renderZoneSeatingStripHtml();
+
+      const commWrap = document.getElementById('lib-community-strip');
+      if (commWrap) commWrap.innerHTML = roomLeaderboardHtml(list) + roomGoalHtml(list) + roomActivityHtml();
+
+      const pop = document.getElementById('lib-member-popover');
+      if (pop) pop.innerHTML = renderMemberPopoverHtml();
+
+      roomRefreshPublicDom();
+      if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.scene) {
+        SaturnLibrary3D.syncMembers();
+      }
+      updateTimerDOM();
     }
 
     function renderRooms(container) {
+      roomPublicConnect();
       const me = roomMe();
       const cur = roomStore.current;
       const inputCls = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
 
       if (!cur) {
+        if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.dispose();
         const recent = (roomStore.recent || []).slice(0, 5);
         const prefill = roomStore.prefillCode ? roomFmtCode(roomStore.prefillCode) : '';
+        const isPub = roomUI.createVis === 'public';
+        const activeCls = 'bg-indigo-500/20 border-indigo-400 text-indigo-700 dark:text-indigo-200 shadow-xs';
+        const idleCls = 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+
         container.innerHTML = `
-          <div class="view-section space-y-6 max-w-4xl">
+          <div class="view-section space-y-6 max-w-5xl">
             <div>
-              <h1 class="text-2xl font-bold tracking-tight">Study Rooms</h1>
-              <p class="text-sm text-slate-500 dark:text-slate-400">Study side by side with friends. See who\u2019s studying right now, cheer each other on and climb the leaderboard.</p>
+              <h1 class="font-display text-2xl font-bold tracking-tight">Study Rooms & Library</h1>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Create a study room to open your 3D Saturn Library, join a private room by code, or drop into a public library below.</p>
             </div>
-            ${roomCryptoOk() ? '' : `<div class="${CARD} p-4 text-sm text-rose-600">Study rooms need a secure browser context (https, localhost or opening the file directly). Try another browser.</div>`}
+            ${roomCryptoOk() ? '' : `<div class="${CARD} p-4 text-sm text-rose-600">Study rooms need a secure browser context (https, localhost or opening the file directly).</div>`}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <form onsubmit="roomCreate(event)" class="${CARD} p-6 space-y-4">
-                <div><h2 class="font-display text-xl">Create a room</h2><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">You\u2019ll get a code to share with friends.</p></div>
-                <div><label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Room name</label><input id="rc-room" type="text" maxlength="40" placeholder="e.g., Finals Crew" class="${inputCls}" /></div>
-                <div><label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Your name</label><input id="rc-name" type="text" maxlength="24" value="${escapeHtml(me.name)}" class="${inputCls}" /></div>
-                <div><label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Avatar</label>${roomEmojiPicker('rc-', me.emoji)}</div>
-                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">Create room</button>
+                <div>
+                  <h2 class="font-display text-xl">Create a study room</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Opens an interactive 3D Saturn Library with Main Hall tables and Group Study cabins.</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Room / library name</label>
+                  <input id="rc-room" type="text" maxlength="40" placeholder="e.g., Saturn Library · Finals Crew" class="${inputCls}" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Room privacy</label>
+                  <div class="flex gap-2">
+                    <button type="button" id="rc-vis-public" onclick="roomSetCreateVis('public')" class="flex-1 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${isPub ? activeCls : idleCls}">🌐 Public room</button>
+                    <button type="button" id="rc-vis-private" onclick="roomSetCreateVis('private')" class="flex-1 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${!isPub ? activeCls : idleCls}">🔒 Private room</button>
+                  </div>
+                  <p id="rc-vis-hint" class="text-[11px] text-slate-400 mt-1.5">${isPub ? 'Shown in Public Rooms below — anybody can see and join your library.' : 'Hidden from Public Rooms — only people with the room code can enter.'}</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Your name</label>
+                  <input id="rc-name" type="text" maxlength="24" value="${escapeHtml(me.name)}" class="${inputCls}" />
+                </div>
+                <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700/80 p-2.5">
+                  <div class="flex items-center gap-2.5">
+                    ${libAvatarThumbSvg(me.look, 36)}
+                    <div>
+                      <div class="text-xs font-semibold">Your 3D look</div>
+                      <div class="text-[11px] text-slate-400">Skin, hair and clothes</div>
+                    </div>
+                  </div>
+                  <button type="button" onclick="openAvatarLookModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Change</button>
+                </div>
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 text-sm font-semibold transition-colors">Create room & open library</button>
               </form>
+
               <form onsubmit="roomJoinFromForm(event)" class="${CARD} p-6 space-y-4">
-                <div><h2 class="font-display text-xl">Join a room</h2><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Enter the code a friend sent you.</p></div>
-                <div><label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Room code</label><input id="rj-code" type="text" maxlength="12" value="${prefill}" placeholder="ABCDE-FGHJK" autocomplete="off" class="${inputCls} font-semibold tracking-widest uppercase" /></div>
-                <div><label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Your name</label><input id="rj-name" type="text" maxlength="24" value="${escapeHtml(me.name)}" class="${inputCls}" /></div>
-                <div><label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Avatar</label>${roomEmojiPicker('rj-', me.emoji)}</div>
-                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">Join room</button>
-                ${recent.length ? `<div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5"><div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Recent rooms</div>
-                  ${recent.map(r => `<button type="button" onclick="roomJoinCode('${r.code}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-slate-50 dark:hover:bg-slate-800 text-left"><span class="truncate font-medium">${escapeHtml(r.name || 'Study Room')}</span><span class="text-slate-400 font-mono">${roomFmtCode(r.code)}</span></button>`).join('')}</div>` : ''}
+                <div>
+                  <h2 class="font-display text-xl">Join by room code</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Enter the 10-character code for a private or public library.</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Room code</label>
+                  <input id="rj-code" type="text" maxlength="12" value="${prefill}" placeholder="ABCDE-FGHJK" autocomplete="off" class="${inputCls} font-semibold tracking-widest uppercase" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Your name</label>
+                  <input id="rj-name" type="text" maxlength="24" value="${escapeHtml(me.name)}" class="${inputCls}" />
+                </div>
+                <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 hover:opacity-90 text-white dark:text-slate-950 text-sm font-semibold transition-opacity">Join room</button>
+                ${recent.length ? `<div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Recent libraries</div>
+                  ${recent.map(r => `<button type="button" onclick="roomJoinCode('${r.code}', ${r.isPublic ? 'true' : 'false'}, '${escapeHtml(r.name || '').replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs hover:bg-slate-50 dark:hover:bg-slate-800 text-left">
+                    <span class="truncate font-medium">${r.isPublic ? '🌐 ' : '🔒 '}${escapeHtml(r.name || 'Saturn Library')}</span>
+                    <span class="text-slate-400 font-mono">${roomFmtCode(r.code)}</span>
+                  </button>`).join('')}
+                </div>` : ''}
               </form>
             </div>
-            <div class="${CARD} p-5 flex gap-4 items-start">
-              <div class="text-2xl">🔒</div>
-              <div class="text-xs text-slate-500 dark:text-slate-400 space-y-1.5">
-                <p><b class="text-slate-700 dark:text-slate-200">What friends can see:</b> your display name, whether you\u2019re studying and for how long, what you\u2019re studying (you can hide this), and your study totals for today and the last 7 days.</p>
-                <p><b class="text-slate-700 dark:text-slate-200">What stays private:</b> habits, journal, goals, wellness and everything else. Nothing leaves your device unless you join a room.</p>
-                <p>Messages are encrypted with the room code before they leave your browser, so the free public server only relays scrambled data. Anyone with the code can join, so share it only with people you trust.</p>
-              </div>
+
+            <div id="public-rooms-section" class="${CARD} p-5 sm:p-6">
+              ${renderPublicRoomsInnerHtml()}
             </div>
           </div>`;
         if (roomStore.prefillCode) { delete roomStore.prefillCode; roomSave(); }
         return;
       }
 
+      // ---- ACTIVE INTEGRATED 3D LIBRARY ROOM VIEW ----
       const list = roomMembersList();
-      const roomName = (roomRt.meta && roomRt.meta.name) || cur.name || 'Study Room';
-      const studyingNow = list.filter(m => m.state === 'studying').length;
+      const online = list.filter(m => m.state !== 'offline');
+      const studyingNow = online.filter(m => m.state === 'studying' || m.state === 'focusing').length;
+      const roomName = (roomRt.meta && roomRt.meta.name) || cur.name || 'Saturn Library';
+      const isPublic = roomIsPublicCurrent();
+      const displayClock = timerState.mode === 'stopwatch'
+        ? formatTimerClock(timerState.elapsedSeconds)
+        : formatTimerClock(timerState.remainingSeconds);
+      const focusMins = Math.max(1, Math.round((timerState.totalSeconds || 1500) / 60));
+
+      const propCard = (id, label, iconSvg) => `
+        <button type="button" id="lib-prop-${id}" onclick="libSetProp('${id}')"
+          class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border text-xs font-medium transition-all ${me.prop === id ? 'border-indigo-400 bg-indigo-500/15 text-indigo-600 dark:text-indigo-200 shadow-xs' : 'border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:border-slate-400'}">
+          ${iconSvg}
+          <span>${label}</span>
+        </button>`;
+
       container.innerHTML = `
-        <div class="view-section space-y-6">
-          <div class="${CARD} p-5 sm:p-6 space-y-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2.5 flex-wrap">
-                  <h1 class="font-display text-2xl truncate">${escapeHtml(roomName)}</h1>${roomStatusChip()}
-                </div>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">${studyingNow} studying now · ${list.filter(m => m.state !== 'offline').length} online</p>
+        <div class="view-section space-y-5">
+          <!-- Header matching Saturn Library screenshots -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h1 class="font-display text-2xl font-semibold truncate">${escapeHtml(roomName)}</h1>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isPublic ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-500 dark:text-slate-300 border border-slate-500/25'}">
+                  ${isPublic ? '🌐 Public' : '🔒 Private'}
+                </span>
+                <button type="button" onclick="roomCopyCode()" title="Copy room code" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20">${roomFmtCode(cur.code)} ⧉</button>
+                <button type="button" onclick="roomCopyInvite()" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Invite</button>
+                <button type="button" onclick="openRoomProfileModal()" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Settings</button>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="roomCopyCode()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-sm font-mono font-semibold tracking-widest text-indigo-700 dark:text-indigo-300 transition-colors" title="Copy room code">${roomFmtCode(cur.code)} <span class="text-xs font-sans tracking-normal">⧉</span></button>
-                <button type="button" onclick="roomCopyInvite()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">Invite friends</button>
-                <button type="button" onclick="openRoomProfileModal()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors">Profile</button>
-                <button type="button" onclick="confirmLeaveRoom()" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition-colors">Leave</button>
-              </div>
+              <p id="lib-header-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">${online.length} here, ${studyingNow} studying</p>
             </div>
-            ${roomRt.error && roomRt.status !== 'connected' ? `<p class="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 rounded-xl px-3 py-2">${escapeHtml(roomRt.error)}</p>` : ''}
-            ${roomRt.status === 'connected' ? `<p class="text-[11px] text-slate-400">Connected through ${escapeHtml(roomHost(roomRt.brokerUrl))} · end-to-end encrypted</p>` : ''}
+            <div class="flex items-center gap-2 flex-wrap">
+              <div class="inline-flex items-center rounded-xl bg-slate-900/90 border border-slate-800 p-1 gap-1">
+                <button type="button" id="lib-tab-main" onclick="libSetZone('main')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${roomUI.zone === 'main' ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40' : 'text-slate-400 hover:text-slate-200'}">Main hall</button>
+                <button type="button" id="lib-tab-group" onclick="libSetZone('group')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${roomUI.zone === 'group' ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40' : 'text-slate-400 hover:text-slate-200'}">Group Study</button>
+              </div>
+              <span id="lib-status-chip">${roomStatusChip()}</span>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div class="lg:col-span-2 space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 class="font-display text-xl">In the room</h2>
-                <button type="button" onclick="roomSendCheer('all', 'clap')" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors">👏 Cheer everyone</button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">${list.map(roomMemberCardHtml).join('')}</div>
-              ${list.length === 1 ? `<div class="${CARD} border-dashed p-8 text-center space-y-2">${emptyArt()}<p class="text-sm font-medium text-slate-600 dark:text-slate-300">It\u2019s just you so far</p><p class="text-xs text-slate-400">Tap “Invite friends” and send them the code. They\u2019ll appear here the moment they join.</p></div>` : ''}
-              <div class="flex items-center gap-2 pt-1">
-                <button type="button" onclick="quickStartStudy()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">▶ Start studying</button>
-                <span class="text-xs text-slate-400">Your timer shows up live for everyone in the room.</span>
+          ${roomRt.error && roomRt.status !== 'connected' ? `<div class="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2">${escapeHtml(roomRt.error)}</div>` : ''}
+
+          <!-- Main 2-column Library Workspace -->
+          <div class="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-5 items-start">
+            <!-- 3D Saturn Library Canvas -->
+            <div id="saturn-lib-viewport" class="lib-viewport border border-slate-800/90 shadow-2xl">
+              <div id="saturn-lib-canvas" class="w-full h-full"></div>
+              <div id="saturn-lib-overlay" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+              <div id="lib-member-popover"></div>
+
+              <!-- Top-right floating camera controls -->
+              <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+                <button type="button" onclick="SaturnLibrary3D.focusMe()" class="px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-xs font-semibold border border-slate-700/80 backdrop-blur-md">Find me</button>
+                <button type="button" onclick="SaturnLibrary3D.wholeHall(false)" class="px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-xs font-semibold border border-slate-700/80 backdrop-blur-md">Whole hall</button>
+                <button type="button" onclick="SaturnLibrary3D.zoom(-2.5)" title="Zoom in" class="w-8 h-8 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-sm font-bold border border-slate-700/80 backdrop-blur-md">+</button>
+                <button type="button" onclick="SaturnLibrary3D.zoom(2.5)" title="Zoom out" class="w-8 h-8 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-sm font-bold border border-slate-700/80 backdrop-blur-md">−</button>
               </div>
             </div>
-            <div class="space-y-5">
-              ${roomLeaderboardHtml(list)}
-              ${roomGoalHtml(list)}
-              <div class="${CARD} p-5">
-                <h2 class="text-sm font-semibold mb-3">Activity</h2>
-                ${roomRt.feed.length === 0 ? '<p class="text-xs text-slate-400">Joins, cheers and study sessions will show up here.</p>' : `<div class="space-y-2">${roomRt.feed.slice(0, 8).map(f => `<div class="flex items-start justify-between gap-3 text-xs"><span>${escapeHtml(f.text)}</span><span class="text-slate-400 shrink-0">${roomAgo(f.t)}</span></div>`).join('')}</div>`}
+
+            <!-- Right Focus & Library Control Panel -->
+            <div class="${CARD} p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div id="lib-timer-display" class="font-display text-3xl font-semibold tabular-nums tracking-tight">${displayClock}</div>
+                  <div id="lib-timer-status" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${timerState.isRunning ? (timerState.phase === 'break' ? 'On a short break' : 'In a focus session') : 'Ready to focus'}</div>
+                </div>
+                <button type="button" id="lib-timer-btn" onclick="libToggleTimer()" class="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 text-sm font-semibold shadow-sm transition-colors">${timerState.isRunning ? 'Pause' : 'Start'}</button>
               </div>
+
+              <div class="grid grid-cols-[1fr_76px] gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">My goal</label>
+                  <input type="text" maxlength="60" value="${escapeHtml(timerState.taskNote || '')}" placeholder="Read 10 pages" oninput="libSetGoal(this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/80 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Minutes</label>
+                  <input type="number" min="1" max="180" value="${focusMins}" onchange="libSetMinutes(this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/80 text-xs tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Subject</label>
+                <select onchange="libSetSubject(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/80 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="none" ${timerState.linkedValue === 'none' ? 'selected' : ''}>Just focus, no subject</option>
+                  ${state.studies.subjects.map(s =>
+                    [`<option value="study:${s.id}" ${timerState.linkedValue === 'study:' + s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`]
+                      .concat(s.topics.map(t => `<option value="study:${s.id}:${t.id}" ${timerState.linkedValue === 'study:' + s.id + ':' + t.id ? 'selected' : ''}>&nbsp;&nbsp;↳ ${escapeHtml(s.name)} › ${escapeHtml(t.name)}</option>`)).join('')
+                  ).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Studying with</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${propCard('book', 'Book', '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>')}
+                  ${propCard('tablet', 'Tablet', '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="18" r="0.8" fill="currentColor"/></svg>')}
+                  ${propCard('laptop', 'Laptop', '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v9H4V6zM2 18h20"/></svg>')}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 p-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div id="lib-look-thumb">${libAvatarThumbSvg(me.look, 38)}</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold">Your look</div>
+                    <div class="text-[11px] text-slate-400 truncate">Skin, hair and clothes</div>
+                  </div>
+                </div>
+                <button type="button" onclick="openAvatarLookModal()" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-500 hover:bg-indigo-500/10">Change</button>
+              </div>
+
+              <div id="lib-study-together">${renderStudyTogetherBlockHtml()}</div>
             </div>
           </div>
+
+          <!-- Tables for two / Cabins strip -->
+          <div id="lib-seating-strip">${renderZoneSeatingStripHtml()}</div>
+
+          <!-- Leaderboard, Group Goal & Activity -->
+          <div id="lib-community-strip" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            ${roomLeaderboardHtml(list)}
+            ${roomGoalHtml(list)}
+            ${roomActivityHtml()}
+          </div>
+
+          <!-- Public Rooms directory at bottom -->
+          <div id="public-rooms-section" class="${CARD} p-5 sm:p-6">
+            ${renderPublicRoomsInnerHtml()}
+          </div>
         </div>`;
+
+      // Mount Three.js 3D Library scene
+      const canvasEl = document.getElementById('saturn-lib-canvas');
+      const overlayEl = document.getElementById('saturn-lib-overlay');
+      if (canvasEl) {
+        requestAnimationFrame(() => SaturnLibrary3D.mount(canvasEl, overlayEl, roomUI.zone, roomName));
+      }
     }
 
     function updateRoomLiveDOM() {
@@ -4588,22 +6389,17 @@
       document.querySelectorAll('[data-room-live]').forEach(el => {
         const m = byId[el.dataset.roomLive];
         if (!m) return;
-        const t = formatTimerClock(roomLiveSecs(m) + (m.isMe ? 0 : 0));
+        const t = formatTimerClock(roomLiveSecs(m));
         if (el.textContent !== t) el.textContent = t;
       });
     }
 
-    function roomOthersStudying() {
-      if (!roomStore.current) return 0;
-      return Object.values(roomRt.members).filter(m => m.id !== roomMe().id && roomMemberState(m) === 'studying').length;
-    }
-
     function roomChipHtml() {
       if (!roomStore.current) return '';
-      const n = roomOthersStudying() + (roomPresenceObj().state === 'studying' ? 1 : 0);
-      const name = (roomRt.meta && roomRt.meta.name) || roomStore.current.name || 'Study Room';
-      return `<button type="button" onclick="switchTab('rooms')" class="px-3 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-center transition-colors">
-        <div class="text-sm font-bold text-sky-700 dark:text-sky-300">👥 ${n} studying</div>
+      const n = roomHereCount();
+      const name = (roomRt.meta && roomRt.meta.name) || roomStore.current.name || 'Saturn Library';
+      return `<button type="button" onclick="switchTab('rooms')" class="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-center transition-colors">
+        <div class="text-sm font-bold text-emerald-700 dark:text-emerald-300">🏛️ ${n} in library</div>
         <div class="text-[10px] text-slate-500 dark:text-slate-400 max-w-[8rem] truncate">${escapeHtml(name)}</div></button>`;
     }
 
@@ -5593,6 +7389,9 @@
     function destroyCharts() {
       activeCharts.forEach(c => c.destroy());
       activeCharts = [];
+      if (typeof SaturnLibrary3D !== 'undefined' && activeTab !== 'rooms') {
+        SaturnLibrary3D.dispose();
+      }
     }
 
     // =========================================================================
@@ -5664,8 +7463,8 @@
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                 }">${fmtStudyTime(stuSecs)}</span>` : '';
               } else if (item.id === 'rooms') {
-                const othersN = roomOthersStudying();
-                badgeHtml = othersN > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${othersN} live</span>` : '';
+                const hereN = typeof roomHereCount === 'function' ? roomHereCount() : 0;
+                badgeHtml = hereN > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">${hereN} here</span>` : '';
               } else if (item.id === 'tasks') {
                 const openN = openTodoCount();
                 badgeHtml = openN > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
