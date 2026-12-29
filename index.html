@@ -4379,6 +4379,7 @@
           roomUpdateConnStatus();
           client.subscribe([roomTopic('#')]);
           roomPublishAll(client);
+          roomPublish('ping', { v: 1, from: me.id, ts: Date.now() }, false, client);
           if (roomRt.createMeta) {
             roomPublish('meta', { v: 1, name: roomRt.createMeta.name, isPublic: !!roomRt.createMeta.isPublic, by: me.id, ts: Date.now() }, true, client);
           }
@@ -4387,8 +4388,8 @@
           if (!roomRt.tick) roomRt.tick = setInterval(updateRoomLiveDOM, 1000);
           roomRefreshUI();
         },
-        onMessage: (topic, payload) => {
-          if (roomRt.clients[url] === client) roomOnMessage(topic, payload, url);
+        onMessage: (topic, payload, retain) => {
+          if (roomRt.clients[url] === client) roomOnMessage(topic, payload, url, retain);
         },
         onClose: () => {
           if (roomRt.clients[url] !== client) return;
@@ -4444,11 +4445,12 @@
 
     function roomMemberState(m) {
       if (!m.pres || m.pres.state === 'offline') return 'offline';
-      if (Date.now() - m.pres.ts > 150000) return 'offline';
+      const refTs = m.pres.rxAt || m.pres.ts;
+      if (Date.now() - refTs > 180000) return 'offline';
       return m.pres.state;
     }
 
-    async function roomOnMessage(topic, payload, brokerUrl) {
+    async function roomOnMessage(topic, payload, brokerUrl, retain) {
       const prefix = 'saturn/v1/' + roomRt.rid + '/';
       if (!topic.startsWith(prefix) || !payload.length) return;
       const rest = topic.slice(prefix.length);
@@ -4493,7 +4495,7 @@
             look: obj.look && typeof obj.look === 'object' ? obj.look : (m.pres && m.pres.look ? m.pres.look : defaultAvatarLook()),
             seat: obj.seat && obj.seat.tableId ? obj.seat : (m.pres && m.pres.seat ? m.pres.seat : { zone: 'main', tableId: 'pair-1', seatIdx: 0 }),
             sharedTimer: obj.sharedTimer || null,
-            live: roomNum(obj.live), at: roomTs(obj.at) || Date.now(), ts: msgTs
+            live: roomNum(obj.live), at: retain ? (roomTs(obj.at) || Date.now()) : Date.now(), ts: msgTs, rxAt: retain ? msgTs : Date.now()
           };
           if (id !== me.id && Date.now() - m.pres.ts < 60000) {
             const now = roomMemberState(m);
@@ -4523,6 +4525,11 @@
             roomSave();
           }
           roomRefreshUI();
+        }
+      } else if (rest === 'ping') {
+        if (obj.from && obj.from !== me.id) {
+          clearTimeout(roomRt.pubT);
+          roomRt.pubT = setTimeout(() => roomPublishAll(), 200);
         }
       } else if (rest === 'goal') {
         const ts = roomTs(obj.ts);
@@ -6043,6 +6050,109 @@
         </div>`;
     }
 
+    function libSeatLabel(seat) {
+      if (!seat || !seat.tableId) return 'Main hall';
+      const z = seat.zone === 'group' ? 'Group Study' : 'Main hall';
+      const t = libTableList(seat.zone || 'main').find(x => x.id === seat.tableId);
+      return `${z} · ${t ? t.label : seat.tableId}`;
+    }
+
+    function libLocateMember(memberId) {
+      const m = roomMembersList().find(x => x.id === memberId);
+      if (!m || !m.seat) return;
+      const zone = m.seat.zone === 'group' ? 'group' : 'main';
+      if (roomUI.zone !== zone) {
+        roomUI.zone = zone;
+        if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.setZone(zone);
+      }
+      roomUI.selectedMemberId = m.id;
+      roomSyncLibraryUI();
+      if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.seatPositions) {
+        const pos = SaturnLibrary3D.seatPositions[`${m.seat.tableId}:${m.seat.seatIdx}`] || SaturnLibrary3D.seatPositions[`${m.seat.tableId}:0`];
+        if (pos) {
+          SaturnLibrary3D.desiredTarget.set(pos.tableX, 0.9, pos.tableZ);
+          SaturnLibrary3D.orbitYaw = 0.24;
+          SaturnLibrary3D.orbitPitch = 0.54;
+          SaturnLibrary3D.orbitDist = 8.4;
+          SaturnLibrary3D._updateDesiredFromOrbit();
+        }
+      }
+      const vp = document.getElementById('saturn-lib-viewport');
+      if (vp) vp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderRoomMembersSectionHtml(list) {
+      const online = list.filter(m => m.state !== 'offline');
+      const studying = online.filter(m => m.state === 'studying' || m.state === 'focusing').length;
+      const offlineCount = list.length - online.length;
+      const dots = {
+        studying: 'bg-emerald-400 animate-pulse',
+        focusing: 'bg-indigo-400 animate-pulse',
+        break: 'bg-sky-400',
+        idle: 'bg-amber-400',
+        offline: 'bg-slate-400'
+      };
+      const statusPill = {
+        studying: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Studying</span>',
+        focusing: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Focusing</span>',
+        break: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300">On break</span>',
+        idle: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300">Online</span>',
+        offline: '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/15 text-slate-500 dark:text-slate-400">Offline</span>'
+      };
+      const cards = list.map(m => {
+        const live = roomLiveSecs(m);
+        const showClock = m.state === 'studying' || m.state === 'focusing';
+        const isOff = m.state === 'offline';
+        return `
+          <div class="rounded-xl border ${isOff ? 'border-slate-200/60 dark:border-slate-800/70 opacity-60' : 'border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70'} p-3.5 flex items-start gap-3 transition-all">
+            <div class="relative shrink-0">
+              ${libAvatarThumbSvg(m.look, 42)}
+              <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full ring-2 ring-white dark:ring-slate-900 ${dots[m.state] || dots.offline}"></span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-sm font-semibold truncate">${escapeHtml(m.name)}${m.isMe ? ' <span class="text-slate-400 font-normal text-xs">(you)</span>' : ''}</span>
+                  ${statusPill[m.state] || statusPill.offline}
+                </div>
+                ${showClock ? `<span data-room-live="${m.id}" class="text-xs font-semibold tabular-nums text-indigo-600 dark:text-indigo-300 shrink-0">${formatTimerClock(live)}</span>` : ''}
+              </div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${roomStateText(m)}</div>
+              ${m.goal && !isOff ? `<div class="text-[11px] text-indigo-600 dark:text-indigo-300/90 truncate">🎯 ${escapeHtml(m.goal)}</div>` : ''}
+              <div class="pt-1.5 flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] text-slate-400">
+                  ${!isOff ? `<button type="button" onclick="libLocateMember('${m.id}')" class="hover:text-indigo-400 underline decoration-dotted">📍 ${escapeHtml(libSeatLabel(m.seat))}</button> · ` : ''}
+                  Today <b class="text-slate-700 dark:text-slate-200 tabular-nums">${fmtStudyTime(m.today)}</b>
+                </span>
+                ${m.isMe ? '' : `<span class="flex items-center gap-1">
+                  ${m.state === 'idle' || isOff ? `<button type="button" onclick="roomSendCheer('${m.id}', 'come')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800">📣 Nudge</button>` : ''}
+                  <button type="button" onclick="roomSendCheer('${m.id}', 'clap')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20">👏 Cheer</button>
+                  ${m.sharedTimer && !isOff ? `<button type="button" onclick="libJoinSharedTimer('${m.id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950">Join timer</button>` : ''}
+                </span>`}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="${CARD} p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 class="font-display text-lg font-semibold">In the room</h2>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"><i class="w-1.5 h-1.5 rounded-full bg-emerald-400"></i>${online.length} online</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">${studying} studying</span>
+              ${offlineCount > 0 ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-500/15 text-slate-500 dark:text-slate-400">${offlineCount} offline</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="roomSendCheer('all', 'clap')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20">👏 Cheer everyone</button>
+              <button type="button" onclick="roomCopyInvite()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Invite friends</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${cards}</div>
+          ${list.length === 1 ? '<p class="text-xs text-slate-400">Only you are here so far — share the room code or invite link and friends will appear here the moment they come online.</p>' : ''}
+        </div>`;
+    }
+
     function roomLeaderboardHtml(list) {
       const key = roomUI.board === 'week' ? 'week' : 'today';
       const rows = list.slice().sort((a, b) => b[key] - a[key]);
@@ -6136,6 +6246,9 @@
 
       const seatsWrap = document.getElementById('lib-seating-strip');
       if (seatsWrap) seatsWrap.innerHTML = renderZoneSeatingStripHtml();
+
+      const memWrap = document.getElementById('lib-members-strip');
+      if (memWrap) memWrap.innerHTML = renderRoomMembersSectionHtml(list);
 
       const commWrap = document.getElementById('lib-community-strip');
       if (commWrap) commWrap.innerHTML = roomLeaderboardHtml(list) + roomGoalHtml(list) + roomActivityHtml();
@@ -6357,6 +6470,9 @@
               <div id="lib-study-together">${renderStudyTogetherBlockHtml()}</div>
             </div>
           </div>
+
+          <!-- Who is online / In the room -->
+          <div id="lib-members-strip">${renderRoomMembersSectionHtml(list)}</div>
 
           <!-- Tables for two / Cabins strip -->
           <div id="lib-seating-strip">${renderZoneSeatingStripHtml()}</div>
