@@ -272,6 +272,52 @@
       border-radius: 9999px;
       flex-shrink: 0;
     }
+
+    /* Collapsible Desktop Left Sidebar (open & shrink to left) */
+    #sidebar {
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease-in-out;
+    }
+    @media (min-width: 768px) {
+      #sidebar.sidebar-collapsed {
+        width: 4.5rem !important;
+      }
+      #sidebar.sidebar-collapsed .sb-hide-collapsed {
+        display: none !important;
+      }
+      #sidebar.sidebar-collapsed .sb-header {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        flex-direction: column;
+        gap: 0.5rem;
+        height: auto;
+      }
+      #sidebar.sidebar-collapsed #sidebar-nav {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+      #sidebar.sidebar-collapsed #sidebar-nav button {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+      #sidebar.sidebar-collapsed #sidebar-nav button span.truncate,
+      #sidebar.sidebar-collapsed #sidebar-nav button > span:last-child:not(:first-child),
+      #sidebar.sidebar-collapsed #sidebar-nav > div > div:first-child {
+        display: none !important;
+      }
+      #sidebar.sidebar-collapsed .sb-footer {
+        padding: 0.65rem 0.5rem;
+      }
+      #sidebar.sidebar-collapsed .sb-theme-grid {
+        grid-template-columns: 1fr;
+      }
+      #sidebar.sidebar-collapsed .sb-theme-grid span {
+        display: none;
+      }
+      #sidebar.sidebar-collapsed #sidebar-collapse-icon {
+        transform: rotate(180deg);
+      }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500/20">
@@ -325,25 +371,29 @@
       <div class="pointer-events-none absolute -top-20 -left-20 w-56 h-56 rounded-full bg-gradient-to-br from-indigo-500/20 via-amber-500/15 to-violet-400/15 dark:from-indigo-500/20 dark:via-amber-600/15 dark:to-violet-500/10 blur-3xl"></div>
 
       <!-- Refined Brand Header -->
-      <div class="relative z-10 h-18 flex items-center justify-between px-5 pt-5 pb-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 via-amber-500 to-amber-300 p-[1px] shadow-md shadow-indigo-500/20">
+      <div class="sb-header relative z-10 h-18 flex items-center justify-between px-5 pt-5 pb-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500 via-amber-500 to-amber-300 p-[1px] shadow-md shadow-indigo-500/20">
             <div class="w-full h-full rounded-[15px] bg-gradient-to-br from-indigo-500 via-amber-600 to-indigo-700 flex items-center justify-center text-white">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity=".25"/><ellipse cx="12" cy="12" rx="10" ry="3.4" transform="rotate(-22 12 12)" stroke-linecap="round"/></svg>
             </div>
           </div>
-          <div>
+          <div class="sb-hide-collapsed min-w-0">
             <span class="font-bold text-[15px] tracking-tight text-slate-900 dark:text-white block leading-tight">Saturn</span>
             <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-wide">Study · Focus · Grow</span>
           </div>
         </div>
+        <button type="button" id="sidebar-collapse-btn" onclick="toggleDesktopSidebar()" title="Shrink / expand sidebar" aria-label="Toggle sidebar width"
+          class="hidden md:inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent hover:border-slate-200/70 dark:hover:border-slate-700/70 transition-all">
+          <svg id="sidebar-collapse-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5"/></svg>
+        </button>
         <button class="md:hidden p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" onclick="toggleSidebar(false)" aria-label="Close menu">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
       <!-- Live Mini Progress Widget -->
-      <div class="relative z-10 px-4 pb-3">
+      <div class="sb-hide-collapsed relative z-10 px-4 pb-3">
         <div class="p-3.5 rounded-2xl bg-gradient-to-br from-slate-50/90 to-white/70 dark:from-slate-800/70 dark:to-slate-900/50 border border-slate-200/70 dark:border-slate-700/50 shadow-xs space-y-2.5">
           <div class="flex items-center justify-between">
             <span id="sidebar-today-date" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">--</span>
@@ -378,9 +428,9 @@
       </nav>
 
       <!-- Sleek Sidebar Footer -->
-      <div class="relative z-10 p-4 border-t border-slate-200/70 dark:border-slate-800/80 space-y-3 bg-slate-50/50 dark:bg-slate-900/60">
+      <div class="sb-footer relative z-10 p-4 border-t border-slate-200/70 dark:border-slate-800/80 space-y-3 bg-slate-50/50 dark:bg-slate-900/60">
         <!-- Subtle Rotating Daily Intention Micro-Card -->
-        <div class="px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40">
+        <div class="sb-hide-collapsed px-3 py-2.5 rounded-xl bg-white/80 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/40">
           <div class="flex items-center justify-between mb-1">
             <span class="text-[10px] font-semibold uppercase tracking-widest text-indigo-500 dark:text-indigo-400">Daily Intention</span>
             <button onclick="rotateIntention()" class="text-slate-400 hover:text-indigo-500 dark:hover:text-indigo-400 transition-colors" title="Next intention" aria-label="Next intention">
@@ -392,14 +442,14 @@
           </p>
         </div>
 
-        <div class="flex items-center gap-1.5 mb-2">
+        <div class="sb-hide-collapsed flex items-center gap-1.5 mb-2">
           <button type="button" onclick="openShortcutsModal()" class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">⌨ Shortcuts <kbd class="px-1 rounded bg-slate-200/70 dark:bg-slate-700 text-[10px]">?</kbd></button>
           <button type="button" onclick="lockSaturnApp()" title="Lock Saturn with passcode" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors">🔒 Lock</button>
           <button type="button" id="install-btn" onclick="installApp()" class="hidden flex-1 py-1.5 rounded-lg text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 hover:bg-indigo-500/20 transition-colors">⬇ Install app</button>
         </div>
 
         <!-- Segmented Light/Dark Mode Toggle -->
-        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/50">
+        <div class="sb-theme-grid grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/50">
           <button id="theme-btn-light" onclick="toggleTheme('light')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-200">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
             <span>Light</span>
@@ -426,7 +476,7 @@
       </header>
 
       <!-- Scrollable Main Area -->
-      <main id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+      <main id="main-content" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
         <!-- Active View Rendered Dynamically Here -->
       </main>
     </div>
@@ -3929,7 +3979,7 @@
       { id: 'cap', label: 'Cap' },
       { id: 'headband', label: 'Headband' }
     ];
-    const roomUI = { board: 'today', zone: 'main', createVis: 'public', selectedMemberId: null };
+    const roomUI = { board: 'today', zone: 'main', createVis: 'public', selectedMemberId: null, rightTab: 'chat' };
 
     // ---- Minimal MQTT 3.1.1 client over WebSocket (QoS 0, retained messages, last-will) ----
     class MiniMqtt {
@@ -4102,7 +4152,7 @@
 
     const roomRt = {
       status: 'offline', clients: {}, rid: '', key: null, code: '', connectedBrokers: [], members: {}, meta: null, goal: null,
-      feed: [], hb: null, tick: null, retries: {}, attempts: {}, seenCheers: {}, lastCheer: {}, rf: null, pubT: null, error: '', createMeta: null,
+      feed: [], chat: [], seenChat: {}, unreadChat: 0, lastChatSend: 0, hb: null, tick: null, retries: {}, attempts: {}, seenCheers: {}, lastCheer: {}, rf: null, pubT: null, error: '', createMeta: null,
       // Public room directory live state (also multi-broker!)
       pubClients: {}, pubStatus: 'offline', pubAttempts: {}, pubRetries: {}, publicRooms: loadPublicCache()
     };
@@ -4433,7 +4483,7 @@
         roomRt.key = await roomDeriveKey(cur.code);
         roomRt.rid = await roomRid(cur.code);
         roomRt.code = cur.code;
-        roomRt.members = {}; roomRt.meta = null; roomRt.goal = null; roomRt.feed = [];
+        roomRt.members = {}; roomRt.meta = null; roomRt.goal = null; roomRt.feed = []; roomRt.chat = roomLoadChatCache(cur.code); roomRt.seenChat = {}; roomRt.chat.forEach(x => { if (x.id) roomRt.seenChat[x.id] = 1; }); roomRt.unreadChat = 0;
       }
       if (roomStore.current !== cur) return;
       const me = roomMe();
@@ -4526,10 +4576,46 @@
           }
           roomRefreshUI();
         }
+      } else if (kind === 'm') {
+        if (!obj.id || roomRt.seenChat[obj.id]) return;
+        const text = roomClean(obj.text, 300).trim();
+        if (!text) return;
+        roomPushChatMsg({
+          id: roomClean(obj.id, 20),
+          from: roomClean(obj.from, 24),
+          name: roomClean(obj.name, 24) || 'Friend',
+          look: obj.look && typeof obj.look === 'object' ? obj.look : defaultAvatarLook(),
+          text,
+          ts: roomTs(obj.ts) || Date.now()
+        }, obj.from !== me.id);
+      } else if (rest === 'chatsync') {
+        if (Array.isArray(obj.items)) {
+          let added = false;
+          obj.items.slice(-20).forEach(it => {
+            if (!it || !it.id || roomRt.seenChat[it.id]) return;
+            const text = roomClean(it.text, 300).trim();
+            if (!text) return;
+            roomPushChatMsg({
+              id: roomClean(it.id, 20),
+              from: roomClean(it.from, 24),
+              name: roomClean(it.name, 24) || 'Friend',
+              look: it.look && typeof it.look === 'object' ? it.look : defaultAvatarLook(),
+              text,
+              ts: roomTs(it.ts) || Date.now()
+            }, false, true);
+            added = true;
+          });
+          if (added) roomSyncChatDOM();
+        }
       } else if (rest === 'ping') {
         if (obj.from && obj.from !== me.id) {
           clearTimeout(roomRt.pubT);
-          roomRt.pubT = setTimeout(() => roomPublishAll(), 200);
+          roomRt.pubT = setTimeout(() => {
+            roomPublishAll();
+            if (roomRt.chat.length) {
+              roomPublish('chatsync', { v: 1, items: roomRt.chat.slice(-15), ts: Date.now() }, false);
+            }
+          }, 200);
         }
       } else if (rest === 'goal') {
         const ts = roomTs(obj.ts);
@@ -4652,7 +4738,7 @@
       clearInterval(roomRt.hb); clearInterval(roomRt.tick); roomRt.hb = null; roomRt.tick = null;
       Object.values(roomRt.retries).forEach(t => clearTimeout(t));
       roomRt.retries = {}; roomRt.clients = {}; roomRt.connectedBrokers = [];
-      roomRt.status = 'offline'; roomRt.members = {}; roomRt.feed = []; roomRt.meta = null; roomRt.goal = null; roomRt.code = ''; roomRt.key = null; roomRt.createMeta = null;
+      roomRt.status = 'offline'; roomRt.members = {}; roomRt.feed = []; roomRt.chat = []; roomRt.seenChat = {}; roomRt.unreadChat = 0; roomRt.meta = null; roomRt.goal = null; roomRt.code = ''; roomRt.key = null; roomRt.createMeta = null;
       if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.dispose();
       oldClients.forEach(c => { if (c) { c.onClose = () => {}; setTimeout(() => { try { c.close(true); } catch (e) {} }, 150); } });
       showToast(erase ? 'Left the library and erased your stats' : 'Left the library');
@@ -5906,6 +5992,7 @@
       roomUI.selectedMemberId = roomUI.selectedMemberId === memberId ? null : memberId;
       const pop = document.getElementById('lib-member-popover');
       if (pop) pop.innerHTML = renderMemberPopoverHtml();
+      roomSyncChatDOM(false);
     }
 
     function renderMemberPopoverHtml() {
@@ -6079,6 +6166,173 @@
       }
       const vp = document.getElementById('saturn-lib-viewport');
       if (vp) vp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function roomChatCacheKey(code) { return 'saturn_room_chat_' + (code || 'none'); }
+    function roomLoadChatCache(code) {
+      try {
+        const arr = JSON.parse(sessionStorage.getItem(roomChatCacheKey(code)));
+        if (Array.isArray(arr)) return arr.slice(-80);
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+    function roomSaveChatCache() {
+      if (!roomStore.current || !roomStore.current.code) return;
+      try { sessionStorage.setItem(roomChatCacheKey(roomStore.current.code), JSON.stringify(roomRt.chat.slice(-80))); } catch (e) { /* ignore */ }
+    }
+
+    function roomPushChatMsg(msg, notify, silent) {
+      if (!msg || !msg.id || roomRt.seenChat[msg.id]) return;
+      roomRt.seenChat[msg.id] = 1;
+      roomRt.chat.push(msg);
+      roomRt.chat.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      if (roomRt.chat.length > 80) roomRt.chat = roomRt.chat.slice(-80);
+      roomSaveChatCache();
+      if (notify && activeTab !== 'rooms') {
+        roomRt.unreadChat += 1;
+        showToast(`💬 ${msg.name}: ${msg.text.slice(0, 60)}`);
+        try { renderSidebar(); } catch (e) { /* ignore */ }
+      } else if (notify && !silent) {
+        if (roomUI.rightTab !== 'chat') {
+          roomRt.unreadChat += 1;
+        }
+      }
+      if (!silent) roomSyncChatDOM(true);
+    }
+
+    function roomSendChat(e, presetText) {
+      if (e && e.preventDefault) e.preventDefault();
+      const input = document.getElementById('lib-chat-input');
+      const raw = typeof presetText === 'string' ? presetText : (input ? input.value : '');
+      const text = roomClean(raw, 300).trim();
+      if (!text) return;
+      const now = Date.now();
+      if (now - roomRt.lastChatSend < 350) return;
+      roomRt.lastChatSend = now;
+      const me = roomMe();
+      const msg = {
+        v: 1,
+        id: roomRandom(8),
+        from: me.id,
+        name: me.name,
+        look: me.look || defaultAvatarLook(),
+        text,
+        ts: now
+      };
+      if (input && typeof presetText !== 'string') input.value = '';
+      roomPushChatMsg(msg, false, false);
+      if (roomRt.status === 'connected') {
+        roomPublish('m/' + me.id, msg, false);
+      } else {
+        showToast('Saved locally — connecting to room servers…');
+      }
+    }
+
+    function libSetRightTab(tab) {
+      roomUI.rightTab = tab === 'chat' ? 'chat' : 'focus';
+      const fPane = document.getElementById('lib-pane-focus');
+      const cPane = document.getElementById('lib-pane-chat');
+      const fBtn = document.getElementById('lib-rtab-focus');
+      const cBtn = document.getElementById('lib-rtab-chat');
+      const act = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40';
+      const idle = 'flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent';
+      if (fPane && cPane) {
+        fPane.classList.toggle('hidden', roomUI.rightTab !== 'focus');
+        cPane.classList.toggle('hidden', roomUI.rightTab !== 'chat');
+      }
+      if (fBtn && cBtn) {
+        fBtn.className = roomUI.rightTab === 'focus' ? act : idle;
+        cBtn.className = roomUI.rightTab === 'chat' ? act : idle;
+      }
+      if (roomUI.rightTab === 'chat') {
+        roomRt.unreadChat = 0;
+        roomSyncChatDOM(true);
+        const inp = document.getElementById('lib-chat-input');
+        if (inp) setTimeout(() => inp.focus(), 80);
+      }
+    }
+
+    function roomScrollToChat() {
+      libSetRightTab('chat');
+      const panel = document.getElementById('lib-right-panel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function roomFmtChatTime(ts) {
+      try { return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+    }
+
+    function renderRoomChatMessagesHtml() {
+      const meId = roomMe().id;
+      if (!roomRt.chat.length) {
+        return `<div class="h-full flex flex-col items-center justify-center text-center px-4 py-8 text-slate-400 space-y-1.5">
+          <div class="text-2xl">💬</div>
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-300">Say hello to your study room</p>
+          <p class="text-[11px] text-slate-400">Messages are end-to-end encrypted with the room code and shared live with everyone here.</p>
+        </div>`;
+      }
+      return roomRt.chat.map(m => {
+        const mine = m.from === meId;
+        if (mine) {
+          return `
+            <div class="flex flex-col items-end gap-0.5">
+              <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-500 text-slate-950 px-3 py-2 text-xs leading-relaxed shadow-xs break-words">${escapeHtml(m.text)}</div>
+              <span class="text-[10px] text-slate-400 pr-1">${roomFmtChatTime(m.ts)}</span>
+            </div>`;
+        }
+        return `
+          <div class="flex items-end gap-2">
+            ${libAvatarThumbSvg(m.look, 26)}
+            <div class="min-w-0 max-w-[82%] space-y-0.5">
+              <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 pl-1">${escapeHtml(m.name)} <span class="font-normal opacity-75">· ${roomFmtChatTime(m.ts)}</span></div>
+              <div class="rounded-2xl rounded-bl-sm bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 leading-relaxed break-words">${escapeHtml(m.text)}</div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function roomSyncChatDOM(autoScroll) {
+      const box = document.getElementById('lib-chat-messages');
+      if (box) {
+        const nearBottom = autoScroll || (box.scrollHeight - box.scrollTop - box.clientHeight < 60);
+        box.innerHTML = renderRoomChatMessagesHtml();
+        if (nearBottom) box.scrollTop = box.scrollHeight;
+      }
+      ['lib-chat-unread-badge', 'lib-rtab-chat-badge'].forEach(bid => {
+        const badge = document.getElementById(bid);
+        if (!badge) return;
+        if (roomRt.unreadChat > 0) {
+          badge.textContent = String(roomRt.unreadChat);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderRoomChatPaneHtml() {
+      const quicks = ['👋 Hi!', '🔥 Let\u2019s focus!', '☕ Break time', '🎉 Done!'];
+      return `
+        <div id="lib-chat-card" class="flex flex-col h-[410px]">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800">
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Room Chat</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">🔒 Encrypted</span>
+          </div>
+          <div id="lib-chat-messages" class="flex-1 overflow-y-auto py-2.5 space-y-2.5 pr-1">
+            ${renderRoomChatMessagesHtml()}
+          </div>
+          <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+            <div class="flex flex-wrap gap-1">
+              ${quicks.map(q => `<button type="button" onclick="roomSendChat(null, '${q.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-slate-600 dark:text-slate-300 transition-colors">${q}</button>`).join('')}
+            </div>
+            <form onsubmit="roomSendChat(event)" class="flex items-center gap-1.5">
+              <input id="lib-chat-input" type="text" maxlength="300" autocomplete="off" placeholder="Message room…"
+                onfocus="roomRt.unreadChat=0; roomSyncChatDOM(false);"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/80 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 text-xs font-semibold transition-colors shrink-0">Send</button>
+            </form>
+          </div>
+        </div>`;
     }
 
     function renderRoomMembersSectionHtml(list) {
@@ -6381,6 +6635,7 @@
                 </span>
                 <button type="button" onclick="roomCopyCode()" title="Copy room code" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20">${roomFmtCode(cur.code)} ⧉</button>
                 <button type="button" onclick="roomCopyInvite()" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Invite</button>
+                <button type="button" onclick="roomScrollToChat()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">💬 Chat <span id="lib-chat-unread-badge" class="${roomRt.unreadChat > 0 ? '' : 'hidden'} px-1.5 py-0 rounded-full text-[10px] font-bold bg-indigo-500 text-slate-950">${roomRt.unreadChat}</span></button>
                 <button type="button" onclick="openRoomProfileModal()" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Settings</button>
               </div>
               <p id="lib-header-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">${online.length} here, ${studyingNow} studying</p>
@@ -6397,7 +6652,7 @@
           ${roomRt.error && roomRt.status !== 'connected' ? `<div class="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3.5 py-2">${escapeHtml(roomRt.error)}</div>` : ''}
 
           <!-- Main 2-column Library Workspace -->
-          <div class="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-5 items-start">
+          <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-5 items-start">
             <!-- 3D Saturn Library Canvas -->
             <div id="saturn-lib-viewport" class="lib-viewport border border-slate-800/90 shadow-2xl">
               <div id="saturn-lib-canvas" class="w-full h-full"></div>
@@ -6413,8 +6668,9 @@
               </div>
             </div>
 
-            <!-- Right Focus & Library Control Panel -->
-            <div class="${CARD} p-4 sm:p-5 space-y-4">
+            <!-- Right Focus & Chat Panel (right beside the 3D Library) -->
+            <div id="lib-right-panel" class="${CARD} p-4 sm:p-5 space-y-3.5">
+              <!-- Pinned Focus Timer Bar -->
               <div class="flex items-center justify-between gap-3">
                 <div>
                   <div id="lib-timer-display" class="font-display text-3xl font-semibold tabular-nums tracking-tight">${displayClock}</div>
@@ -6422,6 +6678,15 @@
                 </div>
                 <button type="button" id="lib-timer-btn" onclick="libToggleTimer()" class="px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 text-sm font-semibold shadow-sm transition-colors">${timerState.isRunning ? 'Pause' : 'Start'}</button>
               </div>
+
+              <!-- Room Chat / Desk & Focus Switcher (Chat first & open by default) -->
+              <div class="flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800">
+                <button type="button" id="lib-rtab-chat" onclick="libSetRightTab('chat')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 ${roomUI.rightTab === 'chat' ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent'}">💬 Room Chat <span id="lib-rtab-chat-badge" class="${roomRt.unreadChat > 0 ? '' : 'hidden'} px-1.5 py-0 rounded-full text-[10px] font-bold bg-indigo-500 text-slate-950">${roomRt.unreadChat}</span></button>
+                <button type="button" id="lib-rtab-focus" onclick="libSetRightTab('focus')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${roomUI.rightTab !== 'chat' ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent'}">Desk & Focus</button>
+              </div>
+
+              <!-- Desk & Focus Pane -->
+              <div id="lib-pane-focus" class="space-y-4 ${roomUI.rightTab === 'chat' ? 'hidden' : ''}">
 
               <div class="grid grid-cols-[1fr_76px] gap-2.5">
                 <div>
@@ -6468,10 +6733,16 @@
               </div>
 
               <div id="lib-study-together">${renderStudyTogetherBlockHtml()}</div>
+              </div>
+
+              <!-- Room Chat Pane -->
+              <div id="lib-pane-chat" class="${roomUI.rightTab === 'chat' ? '' : 'hidden'}">
+                ${renderRoomChatPaneHtml()}
+              </div>
             </div>
           </div>
 
-          <!-- Who is online / In the room -->
+          <!-- Who is online / In the room (full width below) -->
           <div id="lib-members-strip">${renderRoomMembersSectionHtml(list)}</div>
 
           <!-- Tables for two / Cabins strip -->
@@ -6496,6 +6767,9 @@
       if (canvasEl) {
         requestAnimationFrame(() => SaturnLibrary3D.mount(canvasEl, overlayEl, roomUI.zone, roomName));
       }
+      roomRt.unreadChat = 0;
+      const chatBoxInit = document.getElementById('lib-chat-messages');
+      if (chatBoxInit) chatBoxInit.scrollTop = chatBoxInit.scrollHeight;
     }
 
     function updateRoomLiveDOM() {
@@ -6546,7 +6820,7 @@
       if (!p) return '';
       return `
         <button type="button" onclick="openProfileModal()" title="Your profile · switch user"
-          class="mx-1 mb-2 flex w-[calc(100%-0.5rem)] items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800 text-left transition-colors">
+          class="sb-hide-collapsed mx-1 mb-2 flex w-[calc(100%-0.5rem)] items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800 text-left transition-colors">
           <span class="w-8 h-8 shrink-0 rounded-xl bg-indigo-500/15 flex items-center justify-center text-lg">${p.emoji || '🪐'}</span>
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-semibold truncate">${escapeHtml(p.name || 'You')}</span>
@@ -7452,6 +7726,27 @@
       renderCurrentView();
     }
 
+    const SIDEBAR_COLLAPSE_KEY = 'saturn_sidebar_collapsed';
+    function applyDesktopSidebar(collapsed) {
+      const sb = document.getElementById('sidebar');
+      const btn = document.getElementById('sidebar-collapse-btn');
+      if (!sb) return;
+      sb.classList.toggle('sidebar-collapsed', !!collapsed);
+      if (btn) btn.title = collapsed ? 'Expand sidebar' : 'Shrink sidebar';
+    }
+    function toggleDesktopSidebar() {
+      const sb = document.getElementById('sidebar');
+      if (!sb) return;
+      const next = !sb.classList.contains('sidebar-collapsed');
+      applyDesktopSidebar(next);
+      try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '1' : '0'); } catch (e) { /* ignore */ }
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        if (localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1') applyDesktopSidebar(true);
+      } catch (e) { /* ignore */ }
+    });
+
     function toggleSidebar(open) {
       const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('mobile-backdrop');
@@ -7554,7 +7849,7 @@
         ? formatTimerClock(timerState.elapsedSeconds)
         : formatTimerClock(timerState.remainingSeconds);
 
-      navEl.innerHTML = profileChipHtml() + sidebarLevelHtml() + groups.map(group => {
+      navEl.innerHTML = profileChipHtml() + `<div class="sb-hide-collapsed">${sidebarLevelHtml()}</div>` + groups.map(group => {
         const items = NAV_ITEMS.filter(item => item.group === group);
         return `
           <div class="space-y-1">
@@ -7599,7 +7894,7 @@
               }
 
               return `
-                <button type="button" onclick="switchTab('${item.id}')"
+                <button type="button" onclick="switchTab('${item.id}')" title="${item.label}"
                   class="group relative w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-150 ${
                     isActive
                       ? 'bg-indigo-50/90 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-200 shadow-2xs'
