@@ -1,7 +1,22 @@
 /* Saturn: offline cache. Host this file next to index.html. */
-const CACHE = 'saturn-v15';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon.svg'];
-const CDN = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
+const CACHE = 'saturn-v17';
+const CORE = [
+  './',
+  './index.html',
+  './css/theme.css',
+  './css/components.css',
+  './js/01-core.js',
+  './js/02-studies-extras.js',
+  './js/03-rooms-3d.js',
+  './js/04-profiles-cloud.js',
+  './js/05-ui-views.js',
+  './js/06-ai-gate.js',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png',
+  './icon.svg'
+];
+const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(CORE.map(u => c.add(u)))).then(() => self.skipWaiting()));
@@ -11,7 +26,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Stale-while-revalidate for the page, icons and the CDN libraries/fonts it needs.
+// Stale-while-revalidate for the page, modules, icons, and needed CDN libraries/fonts.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;

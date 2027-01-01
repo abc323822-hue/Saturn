@@ -1,0 +1,401 @@
+/* ============================================================================
+   Saturn Design Tokens — Warm Paper & Botanical Pine (Light)
+                        + Warm Charcoal & Soft Sage (Dark)
+   ============================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Surfaces — Warm Paper */
+  --bg-canvas: #F5F2EC;
+  --bg-sidebar: #ECE7DF;
+  --bg-surface: #FFFFFF;
+  --bg-surface-alt: #FAF8F4;
+  --bg-subtle: #F2EEE7;
+  --bg-hover: #E9E3D9;
+  --bg-overlay: rgba(24, 22, 19, 0.44);
+
+  /* Borders */
+  --border: #E2DBD0;
+  --border-subtle: #EBE5DB;
+  --border-strong: #CEC4B5;
+
+  /* Ink */
+  --text: #1E1B18;
+  --text-secondary: #564F46;
+  --text-muted: #847C70;
+  --text-invert: #FFFFFF;
+
+  /* Primary Accent — Botanical Pine */
+  --accent: #245848;
+  --accent-hover: #1B4437;
+  --accent-soft: rgba(36, 88, 72, 0.09);
+  --accent-soft-strong: rgba(36, 88, 72, 0.16);
+  --accent-text: #FFFFFF;
+  --accent-ink: #1F4E3F;
+
+  /* Secondary Accent — Terracotta Clay */
+  --warm: #C06440;
+  --warm-soft: rgba(192, 100, 64, 0.11);
+  --warm-ink: #9A4A2B;
+
+  /* Calm Accent — Slate Sea Blue */
+  --calm: #3B6D8C;
+  --calm-soft: rgba(59, 109, 140, 0.11);
+  --calm-ink: #2C5570;
+
+  /* Semantic Status */
+  --ok: #2B7A57;
+  --ok-soft: rgba(43, 122, 87, 0.11);
+  --ok-ink: #206245;
+  --ok-border: rgba(43, 122, 87, 0.28);
+
+  --danger: #B6403A;
+  --danger-soft: rgba(182, 64, 58, 0.10);
+  --danger-border: rgba(182, 64, 58, 0.28);
+
+  /* Hero Study Card — Calm Deep Pine */
+  --hero-bg: #1F4A3D;
+  --hero-bg-accent: #2B5E4E;
+  --hero-text: #F7F4EE;
+  --hero-muted: rgba(247, 244, 238, 0.76);
+  --hero-chip: rgba(255, 255, 255, 0.12);
+  --hero-chip-hover: rgba(255, 255, 255, 0.20);
+  --hero-border: rgba(255, 255, 255, 0.14);
+
+  /* Pillar Palette (harmonized earth & botanical tones) */
+  --p-health: #2D7A5E;
+  --p-health-bg: rgba(45, 122, 94, 0.11);
+  --p-career: #3B6D8C;
+  --p-career-bg: rgba(59, 109, 140, 0.11);
+  --p-growth: #6C5B7B;
+  --p-growth-bg: rgba(108, 91, 123, 0.12);
+  --p-rel: #B85C62;
+  --p-rel-bg: rgba(184, 92, 98, 0.11);
+  --p-mind: #2E7D7B;
+  --p-mind-bg: rgba(46, 125, 123, 0.11);
+  --p-create: #C27B38;
+  --p-create-bg: rgba(194, 123, 56, 0.12);
+
+  /* Radii */
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-full: 9999px;
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(30, 27, 24, 0.04);
+  --shadow-sm: 0 1px 3px rgba(30, 27, 24, 0.05), 0 6px 16px -10px rgba(30, 27, 24, 0.07);
+  --shadow-md: 0 6px 24px -10px rgba(30, 27, 24, 0.12), 0 2px 6px rgba(30, 27, 24, 0.04);
+  --shadow-lg: 0 20px 48px -16px rgba(30, 27, 24, 0.22), 0 4px 12px rgba(30, 27, 24, 0.06);
+
+  /* Heatmap — Pine ramp */
+  --hm-0: rgba(30, 27, 24, 0.06);
+  --hm-1: #CFE0D8;
+  --hm-2: #90BCA8;
+  --hm-3: #4E8A73;
+  --hm-4: #1F5142;
+
+  /* Layout */
+  --sidebar-w: 244px;
+  --sidebar-collapsed-w: 68px;
+  --topbar-h: 56px;
+
+  /* Transitions */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms var(--ease);
+  --t-base: 220ms var(--ease);
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Surfaces — Warm Charcoal */
+  --bg-canvas: #131311;
+  --bg-sidebar: #181815;
+  --bg-surface: #1E1E1B;
+  --bg-surface-alt: #23221F;
+  --bg-subtle: #272622;
+  --bg-hover: #302F2A;
+  --bg-overlay: rgba(0, 0, 0, 0.62);
+
+  /* Borders */
+  --border: #2E2D28;
+  --border-subtle: #252420;
+  --border-strong: #403E38;
+
+  /* Ink */
+  --text: #F2EDE4;
+  --text-secondary: #B4ACA0;
+  --text-muted: #80796F;
+  --text-invert: #131311;
+
+  /* Primary Accent — Soft Seafoam Sage */
+  --accent: #6EB39B;
+  --accent-hover: #83C2AC;
+  --accent-soft: rgba(110, 179, 155, 0.14);
+  --accent-soft-strong: rgba(110, 179, 155, 0.22);
+  --accent-text: #0E1B16;
+  --accent-ink: #8CCAB4;
+
+  /* Secondary Accent — Warm Terracotta */
+  --warm: #DD8A65;
+  --warm-soft: rgba(221, 138, 101, 0.14);
+  --warm-ink: #E8A687;
+
+  /* Calm Accent — Soft Horizon Blue */
+  --calm: #7BA5C2;
+  --calm-soft: rgba(123, 165, 194, 0.14);
+  --calm-ink: #9ABED6;
+
+  /* Semantic Status */
+  --ok: #66B98F;
+  --ok-soft: rgba(102, 185, 143, 0.14);
+  --ok-ink: #88CCA9;
+  --ok-border: rgba(102, 185, 143, 0.28);
+
+  --danger: #E2726B;
+  --danger-soft: rgba(226, 114, 107, 0.14);
+  --danger-border: rgba(226, 114, 107, 0.30);
+
+  /* Hero Study Card — Deep Pine Stone */
+  --hero-bg: #1B2D26;
+  --hero-bg-accent: #253D34;
+  --hero-text: #F3EFE7;
+  --hero-muted: rgba(243, 239, 231, 0.72);
+  --hero-chip: rgba(255, 255, 255, 0.08);
+  --hero-chip-hover: rgba(255, 255, 255, 0.15);
+  --hero-border: rgba(140, 202, 180, 0.18);
+
+  /* Pillars (dark-adjusted) */
+  --p-health: #66B98F;
+  --p-health-bg: rgba(102, 185, 143, 0.14);
+  --p-career: #7BA5C2;
+  --p-career-bg: rgba(123, 165, 194, 0.14);
+  --p-growth: #B29EC4;
+  --p-growth-bg: rgba(178, 158, 196, 0.14);
+  --p-rel: #DE8A90;
+  --p-rel-bg: rgba(222, 138, 144, 0.14);
+  --p-mind: #68B8B5;
+  --p-mind-bg: rgba(104, 184, 181, 0.14);
+  --p-create: #DFA063;
+  --p-create-bg: rgba(223, 160, 99, 0.14);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 6px 20px -10px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 24px 56px -18px rgba(0, 0, 0, 0.75);
+
+  /* Heatmap — Sage ramp */
+  --hm-0: rgba(255, 255, 255, 0.06);
+  --hm-1: #243831;
+  --hm-2: #355D4E;
+  --hm-3: #4E8A73;
+  --hm-4: #79C1A7;
+}
+
+/* Base Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(900px 440px at 78% -12%, rgba(36, 88, 72, 0.055), transparent 65%),
+    radial-gradient(700px 420px at 0% 100%, rgba(192, 100, 64, 0.045), transparent 62%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 220ms var(--ease), color 220ms var(--ease);
+}
+
+html.dark body {
+  background-image:
+    radial-gradient(900px 480px at 75% -12%, rgba(110, 179, 155, 0.075), transparent 65%),
+    radial-gradient(720px 460px at 5% 105%, rgba(221, 138, 101, 0.05), transparent 62%);
+}
+
+/* Ultra-subtle organic paper grain for tactile matte depth */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+html.dark body::before {
+  opacity: 0.035;
+}
+
+h1, h2, h3, h4, p, ul, ol, figure, blockquote {
+  margin: 0;
+}
+
+ul, ol {
+  padding: 0;
+  list-style: none;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+svg {
+  display: block;
+}
+
+::selection {
+  background: var(--accent-soft-strong);
+  color: var(--text);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(132, 124, 112, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(132, 124, 112, 0.48);
+}
+
+/* Utility Helpers */
+.hidden { display: none !important; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.min-w-0 { min-width: 0; }
+.flex-1 { flex: 1 1 0%; }
+.shrink-0 { flex-shrink: 0; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.text-left { text-align: left; }
+.font-display { font-family: var(--font-display); }
+.font-mono { font-family: var(--font-mono); }
+.text-muted { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.text-accent { color: var(--accent-ink); }
+.text-warm { color: var(--warm-ink); }
+.text-calm { color: var(--calm-ink); }
+.text-ok { color: var(--ok-ink); }
+.text-danger { color: var(--danger); }
+.strike { text-decoration: line-through; color: var(--text-muted); }
+.w-full { width: 100%; }
+
+/* Pillar utility classes used by PILLAR_META */
+.pillar-health { background: var(--p-health-bg); color: var(--p-health); }
+.pillar-career { background: var(--p-career-bg); color: var(--p-career); }
+.pillar-growth { background: var(--p-growth-bg); color: var(--p-growth); }
+.pillar-relationships { background: var(--p-rel-bg); color: var(--p-rel); }
+.pillar-mindfulness { background: var(--p-mind-bg); color: var(--p-mind); }
+.pillar-creativity { background: var(--p-create-bg); color: var(--p-create); }
+
+.dot-health { background: var(--p-health); }
+.dot-career { background: var(--p-career); }
+.dot-growth { background: var(--p-growth); }
+.dot-relationships { background: var(--p-rel); }
+.dot-mindfulness { background: var(--p-mind); }
+.dot-creativity { background: var(--p-create); }
+
+/* Time-slot badges */
+.slot-morning { background: var(--warm-soft); color: var(--warm-ink); }
+.slot-afternoon { background: var(--p-create-bg); color: var(--p-create); }
+.slot-evening { background: var(--calm-soft); color: var(--calm-ink); }
+.slot-anytime { background: var(--bg-subtle); color: var(--text-secondary); }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
