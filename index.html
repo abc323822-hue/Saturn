@@ -32,27 +32,50 @@
             mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
           },
           colors: {
-            // Original Saturn v1 Cosmic Night (dark) & Warm Pearl-Ivory (light)
+            // Saturn neutrals & accents powered by RGB CSS variables (Saturn Gold defaults verbatim)
             slate: {
-              50: '#f7f4ec', 100: '#efe9db', 200: '#e2dac8', 300: '#cfc5b0', 400: '#a39cb4',
-              500: '#6e6a82', 600: '#4e4966', 700: '#2d2a4a', 800: '#1c1b38', 900: '#121329', 950: '#0a0b1a'
+              50: 'rgb(var(--c-slate-50) / <alpha-value>)',
+              100: 'rgb(var(--c-slate-100) / <alpha-value>)',
+              200: 'rgb(var(--c-slate-200) / <alpha-value>)',
+              300: 'rgb(var(--c-slate-300) / <alpha-value>)',
+              400: 'rgb(var(--c-slate-400) / <alpha-value>)',
+              500: 'rgb(var(--c-slate-500) / <alpha-value>)',
+              600: 'rgb(var(--c-slate-600) / <alpha-value>)',
+              700: 'rgb(var(--c-slate-700) / <alpha-value>)',
+              800: 'rgb(var(--c-slate-800) / <alpha-value>)',
+              900: 'rgb(var(--c-slate-900) / <alpha-value>)',
+              950: 'rgb(var(--c-slate-950) / <alpha-value>)'
             },
-            // Original Saturn v1 Warm Gold accent (matches #f4d58a / #e2a93f / #a2601a)
             indigo: {
-              50: '#fef8e7', 100: '#fceec4', 200: '#f8df9c', 300: '#f4d58a', 400: '#e2a93f',
-              500: '#c98628', 600: '#a2601a', 700: '#844b14', 800: '#683b11', 900: '#4e2c0d', 950: '#2a1a05'
+              50: 'rgb(var(--c-indigo-50) / <alpha-value>)',
+              100: 'rgb(var(--c-indigo-100) / <alpha-value>)',
+              200: 'rgb(var(--c-indigo-200) / <alpha-value>)',
+              300: 'rgb(var(--c-indigo-300) / <alpha-value>)',
+              400: 'rgb(var(--c-indigo-400) / <alpha-value>)',
+              500: 'rgb(var(--c-indigo-500) / <alpha-value>)',
+              600: 'rgb(var(--c-indigo-600) / <alpha-value>)',
+              700: 'rgb(var(--c-indigo-700) / <alpha-value>)',
+              800: 'rgb(var(--c-indigo-800) / <alpha-value>)',
+              900: 'rgb(var(--c-indigo-900) / <alpha-value>)',
+              950: 'rgb(var(--c-indigo-950) / <alpha-value>)'
             },
             brand: {
-              50: '#fef8e7',
-              100: '#fceec4',
-              500: '#e2a93f',
-              600: '#a2601a',
-              700: '#844b14',
+              50: 'rgb(var(--c-brand-50) / <alpha-value>)',
+              100: 'rgb(var(--c-brand-100) / <alpha-value>)',
+              500: 'rgb(var(--c-brand-500) / <alpha-value>)',
+              600: 'rgb(var(--c-brand-600) / <alpha-value>)',
+              700: 'rgb(var(--c-brand-700) / <alpha-value>)',
             }
           }
         }
       }
     };
+    try {
+      const p = localStorage.getItem('saturn_last_palette');
+      if (p && ['sapphire', 'emerald', 'rose', 'nebula'].includes(p)) {
+        document.documentElement.setAttribute('data-palette', p);
+      }
+    } catch (e) { /* ignore */ }
   </script>
 
   <!-- Chart.js CDN -->
@@ -68,6 +91,14 @@
        ========================================================================= */
     :root {
       color-scheme: light;
+      /* Default Saturn Gold RGB triplets (exact match to original v1 hex palette) */
+      --c-slate-50: 247 244 236; --c-slate-100: 239 233 219; --c-slate-200: 226 218 200; --c-slate-300: 207 197 176;
+      --c-slate-400: 163 156 180; --c-slate-500: 110 106 130; --c-slate-600: 78 73 102; --c-slate-700: 45 42 74;
+      --c-slate-800: 28 27 56; --c-slate-900: 18 19 41; --c-slate-950: 10 11 26;
+      --c-indigo-50: 254 248 231; --c-indigo-100: 252 238 196; --c-indigo-200: 248 223 156; --c-indigo-300: 244 213 138;
+      --c-indigo-400: 226 169 63; --c-indigo-500: 201 134 40; --c-indigo-600: 162 96 26; --c-indigo-700: 132 75 20;
+      --c-indigo-800: 104 59 17; --c-indigo-900: 78 44 13; --c-indigo-950: 42 26 5;
+      --c-brand-50: 254 248 231; --c-brand-100: 252 238 196; --c-brand-500: 226 169 63; --c-brand-600: 162 96 26; --c-brand-700: 132 75 20;
       --canvas: #f5f1e6;
       --canvas-tint: rgba(226, 169, 63, 0.24);
       --glass-fill: linear-gradient(150deg, rgba(255, 255, 255, 0.60) 0%, rgba(255, 252, 245, 0.28) 46%, rgba(255, 255, 255, 0.44) 100%);
@@ -200,8 +231,10 @@
     html, body {
       background-color: var(--canvas);
       color: var(--ink);
-      overflow-x: clip;
       -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      overflow-x: clip;
     }
     html.dark body {
       letter-spacing: 0.006em;
@@ -218,6 +251,8 @@
       z-index: -1;
       overflow: hidden;
       pointer-events: none;
+      contain: strict;
+      transform: translate3d(0, 0, 0);
       background:
         radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.56), transparent 60%),
         linear-gradient(160deg, #f6f1e6 0%, #eee8f4 52%, #f9f3e2 100%);
@@ -228,11 +263,18 @@
         radial-gradient(760px 520px at -4% 104%, rgba(110, 80, 210, 0.28), transparent 60%),
         linear-gradient(165deg, #0a0b1a 0%, #0e0e24 52%, #0a0b1a 100%);
     }
+    .lg-orb-stage {
+      position: absolute;
+      inset: 0;
+      filter: blur(74px);
+      -webkit-filter: blur(74px);
+      pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      backface-visibility: hidden;
+    }
     .lg-orb {
       position: absolute;
       border-radius: 9999px;
-      filter: blur(74px);
-      will-change: transform;
       opacity: 0.9;
     }
     .lg-orb-1 {
@@ -268,6 +310,479 @@
     html.dark .lg-orb-3 {
       background: radial-gradient(circle at 50% 50%, rgba(240, 196, 90, 0.26), rgba(110, 80, 210, 0.14) 66%, transparent 78%);
     }
+
+    /* =========================================================================
+       ADDITIONAL LIQUID GLASS PALETTES (Saturn Gold above stays 100% verbatim)
+       Each palette ships complete Light + Dark mode tokens & ambient orbs.
+       ========================================================================= */
+
+    /* ---- Palette Swatch Controls ---- */
+    .palette-swatch {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
+      transition: transform 0.22s var(--spring-snappy), box-shadow 0.22s var(--ease-out-quint), border-color 0.2s ease;
+      cursor: pointer;
+    }
+    html:not(.dark) .palette-swatch {
+      border-color: rgba(15, 23, 42, 0.18);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16), 0 1px 0 rgba(255, 255, 255, 0.65) inset;
+    }
+    .palette-swatch:hover { transform: scale(1.12); }
+    .palette-swatch.is-active {
+      transform: scale(1.12);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--canvas), 0 0 0 3.5px var(--accent), 0 4px 12px -2px var(--accent-soft);
+    }
+
+    /* ---- MIDNIGHT SAPPHIRE & SILVER ---- */
+    html[data-palette="sapphire"] {
+      --c-slate-50: 241 245 251; --c-slate-100: 226 233 244; --c-slate-200: 203 214 232; --c-slate-300: 165 182 208;
+      --c-slate-400: 148 168 198; --c-slate-500: 96 116 146; --c-slate-600: 66 84 114; --c-slate-700: 38 55 86;
+      --c-slate-800: 20 33 60; --c-slate-900: 12 22 44; --c-slate-950: 7 13 28;
+      --c-indigo-50: 239 246 255; --c-indigo-100: 219 234 254; --c-indigo-200: 191 219 254; --c-indigo-300: 147 197 253;
+      --c-indigo-400: 96 165 250; --c-indigo-500: 59 130 246; --c-indigo-600: 30 64 175; --c-indigo-700: 29 52 140;
+      --c-indigo-800: 23 37 104; --c-indigo-900: 17 28 76; --c-indigo-950: 9 19 46;
+      --c-brand-50: 239 246 255; --c-brand-100: 219 234 254; --c-brand-500: 59 130 246; --c-brand-600: 30 64 175; --c-brand-700: 29 52 140;
+      --canvas: #edf2f8;
+      --canvas-tint: rgba(59, 130, 246, 0.22);
+      --glass-fill: linear-gradient(150deg, rgba(255, 255, 255, 0.64) 0%, rgba(242, 247, 255, 0.30) 48%, rgba(255, 255, 255, 0.48) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(238, 244, 252, 0.34) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(250, 252, 255, 0.80) 0%, rgba(232, 240, 251, 0.58) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(255, 255, 255, 0.70) 0%, rgba(235, 243, 254, 0.38) 55%, rgba(255, 255, 255, 0.52) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(219, 234, 254, 0.66) 100%);
+      --edge-dark: rgba(15, 27, 51, 0.11);
+      --ink: #0f1b33;
+      --ink-soft: #314360;
+      --ink-muted: #586a87;
+      --accent: #1e40af;
+      --accent-hover: #1e3a8a;
+      --accent-soft: rgba(37, 99, 235, 0.14);
+      --accent-edge: rgba(37, 99, 235, 0.38);
+      --accent-ink: #ffffff;
+      --saturn-gold: #475569;
+      --ochre: #2563eb;
+      --sheen-color: rgba(224, 240, 255, 0.78);
+    }
+    html.dark[data-palette="sapphire"] {
+      --canvas: #070d1c;
+      --canvas-tint: rgba(147, 197, 253, 0.22);
+      --glass-fill: linear-gradient(150deg, rgba(226, 238, 255, 0.12) 0%, rgba(59, 130, 246, 0.05) 48%, rgba(203, 213, 225, 0.07) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(219, 234, 254, 0.10) 0%, rgba(10, 18, 38, 0.48) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(16, 28, 56, 0.66) 0%, rgba(8, 15, 32, 0.56) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(226, 238, 255, 0.18) 0%, rgba(59, 130, 246, 0.07) 55%, rgba(203, 213, 225, 0.10) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(226, 238, 255, 0.24) 0%, rgba(96, 165, 250, 0.18) 100%);
+      --chrome-bg: rgba(9, 16, 36, 0.40);
+      --chrome-strong: rgba(12, 22, 46, 0.58);
+      --edge: rgba(219, 234, 254, 0.16);
+      --edge-strong: rgba(147, 197, 253, 0.34);
+      --spec-top: rgba(235, 244, 255, 0.36);
+      --ink: #e8eef7;
+      --ink-soft: #c7d4e6;
+      --ink-muted: #93a7c4;
+      --accent: #93c5fd;
+      --accent-hover: #dbe4f0;
+      --accent-soft: rgba(147, 197, 253, 0.18);
+      --accent-edge: rgba(147, 197, 253, 0.42);
+      --accent-ink: #07142e;
+      --saturn-gold: #cbd5e1;
+      --ochre: #93c5fd;
+      --sheen-color: rgba(191, 219, 254, 0.18);
+    }
+    html[data-palette="sapphire"] #liquid-backdrop {
+      background:
+        radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.60), transparent 60%),
+        linear-gradient(160deg, #eef3fa 0%, #e1eaf6 52%, #f1f5f9 100%);
+    }
+    html.dark[data-palette="sapphire"] #liquid-backdrop {
+      background:
+        radial-gradient(900px 520px at 72% -8%, rgba(59, 130, 246, 0.24), transparent 62%),
+        radial-gradient(760px 520px at -4% 104%, rgba(148, 163, 184, 0.18), transparent 60%),
+        linear-gradient(165deg, #070d1c 0%, #0b1630 52%, #070d1c 100%);
+    }
+    html[data-palette="sapphire"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(59, 130, 246, 0.30), rgba(147, 197, 253, 0.12) 64%, transparent 78%); }
+    html[data-palette="sapphire"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(100, 116, 139, 0.22), rgba(148, 163, 184, 0.08) 68%, transparent 80%); }
+    html[data-palette="sapphire"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(147, 197, 253, 0.34), rgba(203, 213, 225, 0.10) 66%, transparent 78%); }
+    html.dark[data-palette="sapphire"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(59, 130, 246, 0.44), rgba(30, 64, 175, 0.18) 62%, transparent 78%); }
+    html.dark[data-palette="sapphire"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(148, 163, 184, 0.26), rgba(30, 58, 138, 0.18) 66%, transparent 80%); }
+    html.dark[data-palette="sapphire"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(147, 197, 253, 0.24), rgba(59, 130, 246, 0.14) 66%, transparent 78%); }
+    html[data-palette="sapphire"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 88% 8%, rgba(59, 130, 246, 0.22), transparent 64%),
+        radial-gradient(440px 240px at 10% 96%, rgba(148, 163, 184, 0.22), transparent 64%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.74) 0%, rgba(235, 243, 255, 0.42) 55%, rgba(255, 255, 255, 0.56) 100%);
+      border-color: rgba(255, 255, 255, 0.88);
+    }
+    html.dark[data-palette="sapphire"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 86% 6%, rgba(96, 165, 250, 0.26), transparent 62%),
+        radial-gradient(460px 260px at 8% 96%, rgba(148, 163, 184, 0.20), transparent 64%),
+        linear-gradient(145deg, rgba(226, 238, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(96, 165, 250, 0.10) 100%);
+      border-color: rgba(147, 197, 253, 0.30);
+    }
+    html[data-palette="sapphire"] #ai-fab {
+      background: linear-gradient(180deg, rgba(240, 248, 255, 0.44) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(30, 64, 175, 0.26) 100%), rgba(147, 197, 253, 0.88) !important;
+      border-color: rgba(224, 242, 254, 0.72) !important;
+      box-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.78) inset, 0 -2px 8px rgba(30, 64, 175, 0.30) inset, 0 14px 32px -10px rgba(4, 10, 28, 0.52), 0 0 26px -4px rgba(147, 197, 253, 0.46) !important;
+      color: #07142e !important;
+    }
+    html[data-palette="sapphire"] .focus-ambient-bg {
+      background: radial-gradient(640px 440px at 78% 18%, rgba(59, 130, 246, 0.24), transparent 64%), radial-gradient(760px 520px at 22% 82%, rgba(148, 163, 184, 0.18), transparent 64%), linear-gradient(180deg, #070d1c 0%, #0d1a36 55%, #070d1c 100%);
+    }
+    html[data-palette="sapphire"] .breathe-orb {
+      background: radial-gradient(circle at 34% 28%, #e2eeff, #60a5fa 58%, #1e40af);
+      box-shadow: 0 0 28px rgba(96, 165, 250, 0.38);
+    }
+    html[data-palette="sapphire"] .breathe-orb::after { border-color: rgba(219, 234, 254, 0.82); }
+    html[data-palette="sapphire"] .saturn-emblem {
+      background: linear-gradient(145deg, rgba(59, 130, 246, 0.24), rgba(148, 163, 184, 0.20)) !important;
+      border-color: rgba(147, 197, 253, 0.46) !important;
+      color: #dbe4f0 !important;
+    }
+    html:not(.dark)[data-palette="sapphire"] .saturn-emblem { color: #1e40af !important; }
+    html[data-palette="sapphire"] .hm-1 { background: #dbeafe; } html[data-palette="sapphire"] .hm-2 { background: #93c5fd; } html[data-palette="sapphire"] .hm-3 { background: #3b82f6; } html[data-palette="sapphire"] .hm-4 { background: #1e40af; }
+    html.dark[data-palette="sapphire"] .hm-1 { background: #172546; } html.dark[data-palette="sapphire"] .hm-2 { background: #1e3a8a; } html.dark[data-palette="sapphire"] .hm-3 { background: #3b82f6; } html.dark[data-palette="sapphire"] .hm-4 { background: #93c5fd; }
+    html.dark[data-palette="sapphire"] .ai-md code { color: #bfdbfe; }
+
+    /* ---- EMERALD FOREST & WARM BRASS ---- */
+    html[data-palette="emerald"] {
+      --c-slate-50: 240 247 242; --c-slate-100: 224 236 228; --c-slate-200: 199 218 205; --c-slate-300: 162 187 171;
+      --c-slate-400: 145 174 156; --c-slate-500: 93 118 103; --c-slate-600: 63 87 73; --c-slate-700: 36 58 47;
+      --c-slate-800: 19 38 30; --c-slate-900: 11 26 20; --c-slate-950: 7 20 16;
+      --c-indigo-50: 236 253 245; --c-indigo-100: 209 250 229; --c-indigo-200: 167 243 208; --c-indigo-300: 110 231 183;
+      --c-indigo-400: 52 211 153; --c-indigo-500: 16 148 96; --c-indigo-600: 22 101 52; --c-indigo-700: 18 82 43;
+      --c-indigo-800: 14 62 34; --c-indigo-900: 11 46 26; --c-indigo-950: 7 28 18;
+      --c-brand-50: 236 253 245; --c-brand-100: 209 250 229; --c-brand-500: 16 148 96; --c-brand-600: 22 101 52; --c-brand-700: 18 82 43;
+      --canvas: #eef4f0;
+      --canvas-tint: rgba(22, 101, 52, 0.20);
+      --glass-fill: linear-gradient(150deg, rgba(255, 255, 255, 0.62) 0%, rgba(242, 249, 244, 0.30) 48%, rgba(255, 253, 246, 0.46) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(237, 245, 239, 0.34) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(250, 253, 250, 0.80) 0%, rgba(232, 242, 235, 0.58) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(236, 246, 239, 0.38) 55%, rgba(255, 252, 244, 0.50) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(209, 250, 229, 0.60) 100%);
+      --edge-dark: rgba(16, 36, 25, 0.11);
+      --ink: #102419;
+      --ink-soft: #2e4a3b;
+      --ink-muted: #557061;
+      --accent: #166534;
+      --accent-hover: #14532d;
+      --accent-soft: rgba(22, 101, 52, 0.14);
+      --accent-edge: rgba(22, 101, 52, 0.36);
+      --accent-ink: #ffffff;
+      --saturn-gold: #9a7328;
+      --ochre: #9a7328;
+      --sheen-color: rgba(226, 250, 234, 0.76);
+    }
+    html.dark[data-palette="emerald"] {
+      /* Dark mode swaps accent scale to warm antique brass over deep emerald forest */
+      --c-indigo-50: 253 249 238; --c-indigo-100: 247 236 204; --c-indigo-200: 238 218 164; --c-indigo-300: 229 200 130;
+      --c-indigo-400: 212 175 99; --c-indigo-500: 184 142 60; --c-indigo-600: 148 110 38; --c-indigo-700: 118 86 28;
+      --c-indigo-800: 90 66 22; --c-indigo-900: 66 48 16; --c-indigo-950: 34 25 8;
+      --c-brand-50: 253 249 238; --c-brand-100: 247 236 204; --c-brand-500: 212 175 99; --c-brand-600: 148 110 38; --c-brand-700: 118 86 28;
+      --canvas: #071410;
+      --canvas-tint: rgba(212, 175, 99, 0.20);
+      --glass-fill: linear-gradient(150deg, rgba(232, 248, 238, 0.115) 0%, rgba(16, 120, 84, 0.06) 48%, rgba(212, 175, 99, 0.06) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(226, 244, 232, 0.095) 0%, rgba(9, 26, 20, 0.48) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(14, 34, 26, 0.66) 0%, rgba(7, 20, 15, 0.56) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(230, 248, 236, 0.18) 0%, rgba(16, 120, 84, 0.07) 55%, rgba(212, 175, 99, 0.09) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(246, 236, 210, 0.22) 0%, rgba(52, 211, 153, 0.14) 100%);
+      --chrome-bg: rgba(8, 22, 17, 0.40);
+      --chrome-strong: rgba(11, 28, 22, 0.58);
+      --edge: rgba(216, 240, 224, 0.15);
+      --edge-strong: rgba(212, 175, 99, 0.32);
+      --spec-top: rgba(240, 250, 240, 0.32);
+      --ink: #edf5ef;
+      --ink-soft: #c9ddd0;
+      --ink-muted: #91ae9c;
+      --accent: #d4af63;
+      --accent-hover: #e5c882;
+      --accent-soft: rgba(212, 175, 99, 0.18);
+      --accent-edge: rgba(212, 175, 99, 0.42);
+      --accent-ink: #0a1a13;
+      --saturn-gold: #d4af63;
+      --ochre: #d4af63;
+      --sheen-color: rgba(212, 175, 99, 0.15);
+    }
+    html[data-palette="emerald"] #liquid-backdrop {
+      background:
+        radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.56), transparent 60%),
+        linear-gradient(160deg, #eff6f1 0%, #e1efe6 52%, #f5f2e6 100%);
+    }
+    html.dark[data-palette="emerald"] #liquid-backdrop {
+      background:
+        radial-gradient(900px 520px at 72% -8%, rgba(212, 175, 99, 0.18), transparent 62%),
+        radial-gradient(760px 520px at -4% 104%, rgba(16, 150, 102, 0.28), transparent 60%),
+        linear-gradient(165deg, #071410 0%, #0b221a 52%, #071410 100%);
+    }
+    html[data-palette="emerald"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(16, 185, 129, 0.26), rgba(52, 211, 153, 0.10) 64%, transparent 78%); }
+    html[data-palette="emerald"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(154, 115, 40, 0.20), rgba(212, 175, 99, 0.08) 68%, transparent 80%); }
+    html[data-palette="emerald"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(110, 231, 183, 0.28), rgba(212, 175, 99, 0.10) 66%, transparent 78%); }
+    html.dark[data-palette="emerald"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(212, 175, 99, 0.34), rgba(148, 110, 38, 0.14) 62%, transparent 78%); }
+    html.dark[data-palette="emerald"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(16, 148, 96, 0.44), rgba(6, 78, 59, 0.20) 66%, transparent 80%); }
+    html.dark[data-palette="emerald"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(52, 211, 153, 0.22), rgba(212, 175, 99, 0.14) 66%, transparent 78%); }
+    html[data-palette="emerald"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 88% 8%, rgba(212, 175, 99, 0.22), transparent 64%),
+        radial-gradient(440px 240px at 10% 96%, rgba(16, 148, 96, 0.18), transparent 64%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.74) 0%, rgba(236, 248, 240, 0.42) 55%, rgba(255, 252, 244, 0.54) 100%);
+      border-color: rgba(255, 255, 255, 0.86);
+    }
+    html.dark[data-palette="emerald"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 86% 6%, rgba(212, 175, 99, 0.24), transparent 62%),
+        radial-gradient(460px 260px at 8% 96%, rgba(16, 148, 96, 0.26), transparent 64%),
+        linear-gradient(145deg, rgba(232, 248, 238, 0.13) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(212, 175, 99, 0.09) 100%);
+      border-color: rgba(212, 175, 99, 0.30);
+    }
+    html[data-palette="emerald"] #ai-fab {
+      background: linear-gradient(180deg, rgba(252, 248, 232, 0.42) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(118, 86, 28, 0.26) 100%), rgba(212, 175, 99, 0.88) !important;
+      border-color: rgba(247, 236, 204, 0.68) !important;
+      box-shadow: 0 1.5px 0 rgba(255, 252, 240, 0.76) inset, 0 -2px 8px rgba(118, 86, 28, 0.32) inset, 0 14px 32px -10px rgba(4, 18, 12, 0.54), 0 0 26px -4px rgba(212, 175, 99, 0.44) !important;
+      color: #0a1a13 !important;
+    }
+    html[data-palette="emerald"] .focus-ambient-bg {
+      background: radial-gradient(640px 440px at 78% 18%, rgba(212, 175, 99, 0.20), transparent 64%), radial-gradient(760px 520px at 22% 82%, rgba(16, 148, 96, 0.24), transparent 64%), linear-gradient(180deg, #071410 0%, #0d261d 55%, #071410 100%);
+    }
+    html[data-palette="emerald"] .breathe-orb {
+      background: radial-gradient(circle at 34% 28%, #f3e4b8, #d4af63 54%, #166534);
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.32);
+    }
+    html[data-palette="emerald"] .breathe-orb::after { border-color: rgba(243, 228, 184, 0.78); }
+    html[data-palette="emerald"] .saturn-emblem {
+      background: linear-gradient(145deg, rgba(212, 175, 99, 0.24), rgba(16, 148, 96, 0.24)) !important;
+      border-color: rgba(212, 175, 99, 0.46) !important;
+      color: #e5c882 !important;
+    }
+    html:not(.dark)[data-palette="emerald"] .saturn-emblem { color: #166534 !important; border-color: rgba(22, 101, 52, 0.36) !important; }
+    html[data-palette="emerald"] .hm-1 { background: #d1fae5; } html[data-palette="emerald"] .hm-2 { background: #6ee7b7; } html[data-palette="emerald"] .hm-3 { background: #10b981; } html[data-palette="emerald"] .hm-4 { background: #166534; }
+    html.dark[data-palette="emerald"] .hm-1 { background: #122d22; } html.dark[data-palette="emerald"] .hm-2 { background: #1f5c41; } html.dark[data-palette="emerald"] .hm-3 { background: #9b823c; } html.dark[data-palette="emerald"] .hm-4 { background: #d4af63; }
+    html.dark[data-palette="emerald"] .ai-md code { color: #e5c882; }
+
+    /* ---- ROSE QUARTZ & CHAMPAGNE GOLD ---- */
+    html[data-palette="rose"] {
+      --c-slate-50: 250 243 245; --c-slate-100: 241 229 233; --c-slate-200: 226 208 214; --c-slate-300: 201 177 186;
+      --c-slate-400: 186 160 171; --c-slate-500: 130 104 115; --c-slate-600: 96 72 83; --c-slate-700: 68 46 58;
+      --c-slate-800: 44 28 38; --c-slate-900: 30 18 26; --c-slate-950: 22 13 20;
+      --c-indigo-50: 253 242 244; --c-indigo-100: 249 224 229; --c-indigo-200: 242 198 207; --c-indigo-300: 238 193 202;
+      --c-indigo-400: 232 180 188; --c-indigo-500: 196 108 128; --c-indigo-600: 157 65 92; --c-indigo-700: 128 49 74;
+      --c-indigo-800: 100 37 58; --c-indigo-900: 74 27 44; --c-indigo-950: 44 16 28;
+      --c-brand-50: 253 242 244; --c-brand-100: 249 224 229; --c-brand-500: 196 108 128; --c-brand-600: 157 65 92; --c-brand-700: 128 49 74;
+      --canvas: #f8f1f3;
+      --canvas-tint: rgba(232, 180, 188, 0.28);
+      --glass-fill: linear-gradient(150deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 248, 250, 0.30) 48%, rgba(255, 252, 246, 0.48) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(250, 242, 244, 0.34) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(255, 252, 253, 0.80) 0%, rgba(246, 234, 238, 0.58) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(255, 255, 255, 0.70) 0%, rgba(252, 240, 244, 0.38) 55%, rgba(255, 250, 244, 0.50) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(249, 224, 229, 0.64) 100%);
+      --edge-dark: rgba(41, 22, 32, 0.10);
+      --ink: #291620;
+      --ink-soft: #4e3341;
+      --ink-muted: #7c5f6d;
+      --accent: #9d415c;
+      --accent-hover: #7f3149;
+      --accent-soft: rgba(157, 65, 92, 0.13);
+      --accent-edge: rgba(157, 65, 92, 0.36);
+      --accent-ink: #ffffff;
+      --saturn-gold: #a67c37;
+      --ochre: #a67c37;
+      --sheen-color: rgba(255, 234, 240, 0.78);
+    }
+    html.dark[data-palette="rose"] {
+      --canvas: #160d14;
+      --canvas-tint: rgba(232, 180, 188, 0.22);
+      --glass-fill: linear-gradient(150deg, rgba(255, 238, 242, 0.12) 0%, rgba(157, 65, 92, 0.055) 48%, rgba(232, 207, 160, 0.07) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(255, 236, 240, 0.10) 0%, rgba(28, 16, 25, 0.46) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(40, 24, 34, 0.64) 0%, rgba(20, 12, 18, 0.54) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(255, 238, 242, 0.18) 0%, rgba(157, 65, 92, 0.07) 55%, rgba(232, 207, 160, 0.10) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(255, 238, 242, 0.24) 0%, rgba(232, 180, 188, 0.18) 100%);
+      --chrome-bg: rgba(22, 13, 20, 0.40);
+      --chrome-strong: rgba(30, 18, 26, 0.56);
+      --edge: rgba(255, 232, 238, 0.16);
+      --edge-strong: rgba(232, 180, 188, 0.34);
+      --spec-top: rgba(255, 242, 245, 0.35);
+      --ink: #f7ecee;
+      --ink-soft: #e2ccd2;
+      --ink-muted: #ba9fa9;
+      --accent: #e8b4bc;
+      --accent-hover: #f3d2d7;
+      --accent-soft: rgba(232, 180, 188, 0.18);
+      --accent-edge: rgba(232, 180, 188, 0.42);
+      --accent-ink: #2b101b;
+      --saturn-gold: #e8cfa0;
+      --ochre: #e8cfa0;
+      --sheen-color: rgba(249, 214, 224, 0.16);
+    }
+    html[data-palette="rose"] #liquid-backdrop {
+      background:
+        radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.60), transparent 60%),
+        linear-gradient(160deg, #faf2f4 0%, #f1e6ec 52%, #faf3e8 100%);
+    }
+    html.dark[data-palette="rose"] #liquid-backdrop {
+      background:
+        radial-gradient(900px 520px at 72% -8%, rgba(232, 180, 188, 0.22), transparent 62%),
+        radial-gradient(760px 520px at -4% 104%, rgba(166, 124, 55, 0.22), transparent 60%),
+        linear-gradient(165deg, #160d14 0%, #241320 52%, #160d14 100%);
+    }
+    html[data-palette="rose"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(232, 180, 188, 0.42), rgba(212, 138, 154, 0.14) 64%, transparent 78%); }
+    html[data-palette="rose"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(216, 178, 118, 0.28), rgba(232, 207, 160, 0.10) 68%, transparent 80%); }
+    html[data-palette="rose"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(249, 214, 224, 0.42), rgba(196, 108, 128, 0.10) 66%, transparent 78%); }
+    html.dark[data-palette="rose"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(232, 180, 188, 0.36), rgba(157, 65, 92, 0.18) 62%, transparent 78%); }
+    html.dark[data-palette="rose"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(186, 138, 82, 0.30), rgba(100, 52, 74, 0.22) 66%, transparent 80%); }
+    html.dark[data-palette="rose"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(232, 207, 160, 0.22), rgba(157, 65, 92, 0.16) 66%, transparent 78%); }
+    html[data-palette="rose"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 88% 8%, rgba(232, 180, 188, 0.30), transparent 64%),
+        radial-gradient(440px 240px at 10% 96%, rgba(232, 207, 160, 0.24), transparent 64%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.74) 0%, rgba(253, 244, 246, 0.44) 55%, rgba(255, 252, 246, 0.56) 100%);
+      border-color: rgba(255, 255, 255, 0.88);
+    }
+    html.dark[data-palette="rose"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 86% 6%, rgba(232, 180, 188, 0.26), transparent 62%),
+        radial-gradient(460px 260px at 8% 96%, rgba(232, 207, 160, 0.20), transparent 64%),
+        linear-gradient(145deg, rgba(255, 238, 242, 0.14) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(232, 180, 188, 0.09) 100%);
+      border-color: rgba(232, 180, 188, 0.32);
+    }
+    html[data-palette="rose"] #ai-fab {
+      background: linear-gradient(180deg, rgba(255, 246, 248, 0.46) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(157, 65, 92, 0.24) 100%), rgba(232, 180, 188, 0.88) !important;
+      border-color: rgba(253, 234, 238, 0.74) !important;
+      box-shadow: 0 1.5px 0 rgba(255, 250, 251, 0.78) inset, 0 -2px 8px rgba(157, 65, 92, 0.28) inset, 0 14px 32px -10px rgba(24, 10, 18, 0.50), 0 0 26px -4px rgba(232, 180, 188, 0.46) !important;
+      color: #2b101b !important;
+    }
+    html[data-palette="rose"] .focus-ambient-bg {
+      background: radial-gradient(640px 440px at 78% 18%, rgba(232, 180, 188, 0.22), transparent 64%), radial-gradient(760px 520px at 22% 82%, rgba(232, 207, 160, 0.18), transparent 64%), linear-gradient(180deg, #160d14 0%, #261420 55%, #160d14 100%);
+    }
+    html[data-palette="rose"] .breathe-orb {
+      background: radial-gradient(circle at 34% 28%, #fdecef, #e8b4bc 55%, #9d415c);
+      box-shadow: 0 0 28px rgba(232, 180, 188, 0.40);
+    }
+    html[data-palette="rose"] .breathe-orb::after { border-color: rgba(247, 228, 194, 0.80); }
+    html[data-palette="rose"] .saturn-emblem {
+      background: linear-gradient(145deg, rgba(232, 180, 188, 0.26), rgba(232, 207, 160, 0.22)) !important;
+      border-color: rgba(232, 180, 188, 0.48) !important;
+      color: #f3d2d7 !important;
+    }
+    html:not(.dark)[data-palette="rose"] .saturn-emblem { color: #9d415c !important; border-color: rgba(157, 65, 92, 0.36) !important; }
+    html[data-palette="rose"] .hm-1 { background: #f9e0e5; } html[data-palette="rose"] .hm-2 { background: #f2b8c4; } html[data-palette="rose"] .hm-3 { background: #c46c80; } html[data-palette="rose"] .hm-4 { background: #9d415c; }
+    html.dark[data-palette="rose"] .hm-1 { background: #351d2a; } html.dark[data-palette="rose"] .hm-2 { background: #6b2d44; } html.dark[data-palette="rose"] .hm-3 { background: #b56c7e; } html.dark[data-palette="rose"] .hm-4 { background: #e8b4bc; }
+    html.dark[data-palette="rose"] .ai-md code { color: #f3d2d7; }
+
+    /* ---- DEEP NEBULA VIOLET & CYAN ---- */
+    html[data-palette="nebula"] {
+      --c-slate-50: 245 242 252; --c-slate-100: 232 226 247; --c-slate-200: 212 202 238; --c-slate-300: 179 165 218;
+      --c-slate-400: 166 156 208; --c-slate-500: 112 100 156; --c-slate-600: 78 66 122; --c-slate-700: 48 38 88;
+      --c-slate-800: 28 20 58; --c-slate-900: 19 13 42; --c-slate-950: 13 8 29;
+      --c-indigo-50: 245 243 255; --c-indigo-100: 237 233 254; --c-indigo-200: 221 214 254; --c-indigo-300: 196 181 253;
+      --c-indigo-400: 167 139 250; --c-indigo-500: 124 58 237; --c-indigo-600: 91 33 182; --c-indigo-700: 76 29 149;
+      --c-indigo-800: 59 22 118; --c-indigo-900: 46 16 101; --c-indigo-950: 28 10 60;
+      --c-brand-50: 245 243 255; --c-brand-100: 237 233 254; --c-brand-500: 124 58 237; --c-brand-600: 91 33 182; --c-brand-700: 76 29 149;
+      --canvas: #f2effa;
+      --canvas-tint: rgba(124, 58, 237, 0.22);
+      --glass-fill: linear-gradient(150deg, rgba(255, 255, 255, 0.64) 0%, rgba(246, 243, 255, 0.30) 48%, rgba(236, 252, 254, 0.44) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(242, 238, 252, 0.34) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(252, 250, 255, 0.80) 0%, rgba(238, 232, 250, 0.58) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(255, 255, 255, 0.70) 0%, rgba(242, 236, 254, 0.38) 55%, rgba(232, 252, 254, 0.48) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(221, 214, 254, 0.64) 100%);
+      --edge-dark: rgba(29, 18, 56, 0.11);
+      --ink: #1d1238;
+      --ink-soft: #3c2f60;
+      --ink-muted: #67588d;
+      --accent: #5b21b6;
+      --accent-hover: #4c1d95;
+      --accent-soft: rgba(91, 33, 182, 0.14);
+      --accent-edge: rgba(91, 33, 182, 0.36);
+      --accent-ink: #ffffff;
+      --saturn-gold: #0e7490;
+      --ochre: #0e7490;
+      --sheen-color: rgba(224, 248, 255, 0.78);
+    }
+    html.dark[data-palette="nebula"] {
+      /* Dark mode shines luminous cyan over deep nebula violet */
+      --c-indigo-50: 236 254 255; --c-indigo-100: 207 250 254; --c-indigo-200: 165 243 252; --c-indigo-300: 126 240 245;
+      --c-indigo-400: 56 224 232; --c-indigo-500: 6 182 212; --c-indigo-600: 14 116 144; --c-indigo-700: 21 94 117;
+      --c-indigo-800: 22 78 99; --c-indigo-900: 15 58 76; --c-indigo-950: 8 36 44;
+      --c-brand-50: 236 254 255; --c-brand-100: 207 250 254; --c-brand-500: 56 224 232; --c-brand-600: 14 116 144; --c-brand-700: 21 94 117;
+      --canvas: #0d081d;
+      --canvas-tint: rgba(56, 224, 232, 0.22);
+      --glass-fill: linear-gradient(150deg, rgba(235, 230, 255, 0.12) 0%, rgba(124, 58, 237, 0.065) 48%, rgba(56, 224, 232, 0.065) 100%);
+      --glass-fill-chrome: linear-gradient(180deg, rgba(230, 224, 255, 0.10) 0%, rgba(16, 10, 36, 0.48) 100%);
+      --glass-fill-strong: linear-gradient(160deg, rgba(24, 15, 50, 0.66) 0%, rgba(12, 8, 28, 0.56) 100%);
+      --glass-fill-dock: linear-gradient(180deg, rgba(235, 230, 255, 0.18) 0%, rgba(124, 58, 237, 0.08) 55%, rgba(56, 224, 232, 0.10) 100%);
+      --glass-pill: linear-gradient(180deg, rgba(224, 250, 254, 0.22) 0%, rgba(167, 139, 250, 0.18) 100%);
+      --chrome-bg: rgba(13, 8, 29, 0.40);
+      --chrome-strong: rgba(19, 12, 42, 0.58);
+      --edge: rgba(221, 214, 254, 0.16);
+      --edge-strong: rgba(56, 224, 232, 0.34);
+      --spec-top: rgba(236, 248, 255, 0.35);
+      --ink: #f0ecfb;
+      --ink-soft: #d3c9ec;
+      --ink-muted: #a498c9;
+      --accent: #38e0e8;
+      --accent-hover: #7ef0f5;
+      --accent-soft: rgba(56, 224, 232, 0.18);
+      --accent-edge: rgba(56, 224, 232, 0.44);
+      --accent-ink: #07242c;
+      --saturn-gold: #a78bfa;
+      --ochre: #a78bfa;
+      --sheen-color: rgba(103, 232, 249, 0.16);
+    }
+    html[data-palette="nebula"] #liquid-backdrop {
+      background:
+        radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.60), transparent 60%),
+        linear-gradient(160deg, #f3f0fb 0%, #eae3f8 52%, #e6f6fa 100%);
+    }
+    html.dark[data-palette="nebula"] #liquid-backdrop {
+      background:
+        radial-gradient(900px 520px at 72% -8%, rgba(56, 224, 232, 0.22), transparent 62%),
+        radial-gradient(760px 520px at -4% 104%, rgba(124, 58, 237, 0.32), transparent 60%),
+        linear-gradient(165deg, #0d081d 0%, #170e33 52%, #0d081d 100%);
+    }
+    html[data-palette="nebula"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(139, 92, 246, 0.28), rgba(167, 139, 250, 0.12) 64%, transparent 78%); }
+    html[data-palette="nebula"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(6, 182, 212, 0.24), rgba(103, 232, 249, 0.08) 68%, transparent 80%); }
+    html[data-palette="nebula"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(196, 181, 253, 0.34), rgba(56, 224, 232, 0.12) 66%, transparent 78%); }
+    html.dark[data-palette="nebula"] .lg-orb-1 { background: radial-gradient(circle at 40% 40%, rgba(56, 224, 232, 0.36), rgba(14, 116, 144, 0.16) 62%, transparent 78%); }
+    html.dark[data-palette="nebula"] .lg-orb-2 { background: radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.48), rgba(76, 29, 149, 0.22) 66%, transparent 80%); }
+    html.dark[data-palette="nebula"] .lg-orb-3 { background: radial-gradient(circle at 50% 50%, rgba(167, 139, 250, 0.26), rgba(56, 224, 232, 0.14) 66%, transparent 78%); }
+    html[data-palette="nebula"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 88% 8%, rgba(124, 58, 237, 0.20), transparent 64%),
+        radial-gradient(440px 240px at 10% 96%, rgba(6, 182, 212, 0.18), transparent 64%),
+        linear-gradient(150deg, rgba(255, 255, 255, 0.74) 0%, rgba(244, 239, 255, 0.42) 55%, rgba(236, 252, 254, 0.54) 100%);
+      border-color: rgba(255, 255, 255, 0.88);
+    }
+    html.dark[data-palette="nebula"] .saturn-hero-card {
+      background:
+        radial-gradient(520px 260px at 86% 6%, rgba(56, 224, 232, 0.24), transparent 62%),
+        radial-gradient(460px 260px at 8% 96%, rgba(124, 58, 237, 0.28), transparent 64%),
+        linear-gradient(145deg, rgba(235, 230, 255, 0.13) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(56, 224, 232, 0.09) 100%);
+      border-color: rgba(56, 224, 232, 0.30);
+    }
+    html[data-palette="nebula"] #ai-fab {
+      background: linear-gradient(180deg, rgba(236, 254, 255, 0.44) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(14, 116, 144, 0.28) 100%), rgba(56, 224, 232, 0.88) !important;
+      border-color: rgba(207, 250, 254, 0.74) !important;
+      box-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.78) inset, 0 -2px 8px rgba(14, 116, 144, 0.32) inset, 0 14px 32px -10px rgba(10, 6, 26, 0.54), 0 0 26px -4px rgba(56, 224, 232, 0.48) !important;
+      color: #07242c !important;
+    }
+    html[data-palette="nebula"] .focus-ambient-bg {
+      background: radial-gradient(640px 440px at 78% 18%, rgba(56, 224, 232, 0.22), transparent 64%), radial-gradient(760px 520px at 22% 82%, rgba(124, 58, 237, 0.28), transparent 64%), linear-gradient(180deg, #0d081d 0%, #190f36 55%, #0d081d 100%);
+    }
+    html[data-palette="nebula"] .breathe-orb {
+      background: radial-gradient(circle at 34% 28%, #cffafe, #38e0e8 48%, #5b21b6);
+      box-shadow: 0 0 28px rgba(56, 224, 232, 0.38);
+    }
+    html[data-palette="nebula"] .breathe-orb::after { border-color: rgba(207, 250, 254, 0.80); }
+    html[data-palette="nebula"] .saturn-emblem {
+      background: linear-gradient(145deg, rgba(56, 224, 232, 0.24), rgba(124, 58, 237, 0.26)) !important;
+      border-color: rgba(56, 224, 232, 0.46) !important;
+      color: #7ef0f5 !important;
+    }
+    html:not(.dark)[data-palette="nebula"] .saturn-emblem { color: #5b21b6 !important; border-color: rgba(91, 33, 182, 0.36) !important; }
+    html[data-palette="nebula"] .hm-1 { background: #ede9fe; } html[data-palette="nebula"] .hm-2 { background: #c4b5fd; } html[data-palette="nebula"] .hm-3 { background: #7c3aed; } html[data-palette="nebula"] .hm-4 { background: #0e7490; }
+    html.dark[data-palette="nebula"] .hm-1 { background: #23164a; } html.dark[data-palette="nebula"] .hm-2 { background: #4c1d95; } html.dark[data-palette="nebula"] .hm-3 { background: #0e7490; } html.dark[data-palette="nebula"] .hm-4 { background: #38e0e8; }
+    html.dark[data-palette="nebula"] .ai-md code { color: #a5f3fc; }
     @keyframes lgDriftA {
       from { transform: translate3d(0, 0, 0) scale(1); }
       to   { transform: translate3d(-12vw, 10vh, 0) scale(1.14); }
@@ -327,6 +842,9 @@
       backdrop-filter: blur(30px) saturate(200%) brightness(1.08);
       border-color: var(--edge);
       box-shadow: var(--shadow-card);
+      transform: translate3d(0, 0, 0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
     }
     .glass-panel {
       background: var(--glass-fill-strong);
@@ -334,6 +852,9 @@
       backdrop-filter: blur(32px) saturate(205%) brightness(1.09);
       border: 1px solid var(--edge);
       box-shadow: var(--shadow-float);
+      transform: translate3d(0, 0, 0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
     }
     .glass-recessed {
       background: linear-gradient(155deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.14));
@@ -359,6 +880,9 @@
       box-shadow: var(--shadow-card);
       transition: transform 0.24s var(--spring-snappy), border-color 0.22s ease, box-shadow 0.28s var(--ease-out-quint);
       overflow: hidden;
+      transform: translate3d(0, 0, 0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
     }
     /* Curved top glossy specular highlight band */
     main .rounded-2xl.bg-white::before,
@@ -413,6 +937,9 @@
       -webkit-backdrop-filter: blur(34px) saturate(210%) brightness(1.10);
       backdrop-filter: blur(34px) saturate(210%) brightness(1.10);
       overflow: hidden;
+      transform: translate3d(0, 0, 0);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
     }
     html:not(.dark) .saturn-hero-card {
       background:
@@ -450,20 +977,20 @@
        FLUID MOTION & SPRING ANIMATIONS (compositor-only: transform/opacity/filter)
        ========================================================================= */
     .view-section {
-      animation: saturnViewIn 0.34s var(--spring-smooth) both;
+      animation: saturnViewIn 0.34s var(--spring-smooth) backwards;
     }
     @keyframes saturnViewIn {
       from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.992); }
-      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      to   { opacity: 1; transform: none; }
     }
     /* Gentle staggered entrance for top-level blocks — interactive immediately */
-    .view-section > *:nth-child(2) { animation: saturnRise 0.38s var(--spring-smooth) 0.03s both; }
-    .view-section > *:nth-child(3) { animation: saturnRise 0.40s var(--spring-smooth) 0.06s both; }
-    .view-section > *:nth-child(4) { animation: saturnRise 0.42s var(--spring-smooth) 0.09s both; }
-    .view-section > *:nth-child(5) { animation: saturnRise 0.44s var(--spring-smooth) 0.12s both; }
+    .view-section > *:nth-child(2) { animation: saturnRise 0.38s var(--spring-smooth) 0.03s backwards; }
+    .view-section > *:nth-child(3) { animation: saturnRise 0.40s var(--spring-smooth) 0.06s backwards; }
+    .view-section > *:nth-child(4) { animation: saturnRise 0.42s var(--spring-smooth) 0.09s backwards; }
+    .view-section > *:nth-child(5) { animation: saturnRise 0.44s var(--spring-smooth) 0.12s backwards; }
     @keyframes saturnRise {
       from { opacity: 0; transform: translate3d(0, 10px, 0); }
-      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+      to   { opacity: 1; transform: none; }
     }
 
     /* Tactile spring press detent & hover lift */
@@ -618,6 +1145,8 @@
       #sidebar.sidebar-collapsed .sb-footer { padding: 0.65rem 0.5rem; }
       #sidebar.sidebar-collapsed .sb-theme-grid { grid-template-columns: 1fr; }
       #sidebar.sidebar-collapsed .sb-theme-grid span { display: none; }
+      #sidebar.sidebar-collapsed #sidebar-palette-row { display: none !important; }
+      #sidebar.sidebar-collapsed #sidebar-palette-cycle { display: flex !important; }
       #sidebar.sidebar-collapsed #sidebar-collapse-icon { transform: rotate(180deg); }
     }
     @media (min-width: 768px) and (max-width: 1023px) {
@@ -981,9 +1510,11 @@
 
   <!-- Living Refractive Liquid Glass Backdrop (GPU-composited ambient color pools) -->
   <div id="liquid-backdrop" aria-hidden="true">
-    <div class="lg-orb lg-orb-1"></div>
-    <div class="lg-orb lg-orb-2"></div>
-    <div class="lg-orb lg-orb-3"></div>
+    <div class="lg-orb-stage">
+      <div class="lg-orb lg-orb-1"></div>
+      <div class="lg-orb lg-orb-2"></div>
+      <div class="lg-orb lg-orb-3"></div>
+    </div>
   </div>
 
   <!-- Saturn Passcode Lock Gate (blocks access until unlocked once per device) -->
@@ -1034,7 +1565,7 @@
       <!-- Refined Brand Header -->
       <div class="sb-header relative z-10 h-18 flex items-center justify-between px-5 pt-5 pb-3">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center border" style="background: linear-gradient(145deg, rgba(226,169,63,0.24), rgba(110,80,210,0.20)); border-color: rgba(226,169,63,0.44); color: #f4d58a;">
+          <div class="saturn-emblem w-9 h-9 shrink-0 rounded-xl flex items-center justify-center border" style="background: linear-gradient(145deg, rgba(226,169,63,0.24), rgba(110,80,210,0.20)); border-color: rgba(226,169,63,0.44); color: #f4d58a;">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".20"/><ellipse cx="12" cy="12" rx="9.8" ry="3.2" transform="rotate(-22 12 12)" stroke-linecap="round"/></svg>
           </div>
           <div class="sb-hide-collapsed min-w-0">
@@ -1118,6 +1649,16 @@
             <span>Dark</span>
           </button>
         </div>
+
+        <!-- Theme Palette Swatches (5 dual-tone palettes, independent of 3D Study Room lighting) -->
+        <div id="sidebar-palette-row" class="flex items-center justify-between gap-2 px-1 pt-0.5" role="group" aria-label="Color theme palette">
+          <span class="text-[10.5px] font-medium tracking-wide uppercase shrink-0" style="color: var(--ink-muted);" id="sidebar-palette-label">Saturn</span>
+          <div id="sidebar-palette-swatches" class="flex items-center gap-2"></div>
+        </div>
+        <button type="button" id="sidebar-palette-cycle" onclick="cyclePalette()" title="Switch color theme" aria-label="Switch color theme"
+          class="hidden items-center justify-center w-full py-1.5 rounded-lg border transition-colors" style="background: var(--surface-recessed); border-color: var(--edge);">
+          <span id="sidebar-palette-cycle-dot" class="palette-swatch" style="width:16px;height:16px;pointer-events:none;"></span>
+        </button>
       </div>
     </aside>
 
@@ -1126,7 +1667,7 @@
       <!-- Scroll-Reactive Mobile Top Bar -->
       <header id="mobile-topbar" class="md:hidden flex items-center justify-between px-3.5 shrink-0 sticky top-0 z-20">
         <button type="button" onclick="switchTab('dashboard')" class="inline-flex items-center gap-2 min-h-[44px] pr-2 rounded-xl" aria-label="Go to Dashboard">
-          <span class="w-7 h-7 rounded-lg flex items-center justify-center border shrink-0" style="background: linear-gradient(145deg, rgba(226,169,63,0.24), rgba(110,80,210,0.20)); border-color: rgba(226,169,63,0.44); color: #f4d58a;">
+          <span class="saturn-emblem w-7 h-7 rounded-lg flex items-center justify-center border shrink-0" style="background: linear-gradient(145deg, rgba(226,169,63,0.24), rgba(110,80,210,0.20)); border-color: rgba(226,169,63,0.44); color: #f4d58a;">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".20"/><ellipse cx="12" cy="12" rx="9.8" ry="3.2" transform="rotate(-22 12 12)" stroke-linecap="round"/></svg>
           </span>
           <span id="mobile-header-title" class="font-sans font-bold text-[16px] tracking-tight truncate max-w-[12rem]" style="color: var(--ink);">Dashboard</span>
@@ -1304,7 +1845,7 @@
         <button type="button" onclick="resetTimer()" class="min-h-[46px] px-5 py-3 rounded-2xl bg-white/8 hover:bg-white/12 border border-white/12 text-sm font-medium text-[#e5e1d8] transition-colors">
           Reset
         </button>
-        <button type="button" onclick="toggleTimerStartPause()" id="focus-overlay-toggle-btn" class="min-h-[46px] px-8 py-3 rounded-2xl bg-[#e2a93f] hover:bg-[#f0c45a] text-[#2a1a05] text-sm font-semibold shadow-sm transition-colors">
+        <button type="button" onclick="toggleTimerStartPause()" id="focus-overlay-toggle-btn" class="min-h-[46px] px-8 py-3 rounded-2xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] text-sm font-semibold shadow-sm transition-colors">
           Start
         </button>
         <button type="button" onclick="completeFocusSession(true)" class="min-h-[46px] px-5 py-3 rounded-2xl bg-emerald-500/18 hover:bg-emerald-500/28 border border-emerald-400/35 text-emerald-200 text-sm font-medium transition-colors">
@@ -1595,9 +2136,10 @@
       };
     }
 
-    function generateEmptyData(currentTheme = 'dark') {
+    function generateEmptyData(currentTheme = 'dark', currentPalette = 'saturn') {
       return {
         theme: currentTheme,
+        palette: ['saturn', 'sapphire', 'emerald', 'rose', 'nebula'].includes(currentPalette) ? currentPalette : 'saturn',
         pillars: {
           health:        { current: 0, ideal: 10, focusNote: '' },
           career:        { current: 0, ideal: 10, focusNote: '' },
@@ -1615,7 +2157,16 @@
         studyPlan: {},
         todos: [],
         wellness: { workouts: [], meals: [], water: {} },
-        achievements: null
+        achievements: null,
+        shop: {
+          owned: [],
+          spent: 0,
+          seenLevel: 0,
+          pets: {},
+          elixirs: { starberry: 1, nebula: 0 },
+          chests: { pending: [], pity: 0, totalOpened: 0, recent: [] },
+          relics: []
+        }
       };
     }
 
@@ -2289,6 +2840,8 @@
 
         saveState();
         showToast(`Logged ${mins}m focus session!`);
+        if (typeof petAwardFocusXp === 'function') petAwardFocusXp(mins);
+        if (typeof chestRollForSession === 'function') chestRollForSession(mins, isManual);
 
         // Flip to break if countdown finished automatically
         if (!isManual && timerState.mode !== 'stopwatch') {
@@ -3123,6 +3676,7 @@
 
     function ensureExtras(s) {
       ensureStudies(s);
+      if (!s.palette || !['saturn', 'sapphire', 'emerald', 'rose', 'nebula'].includes(s.palette)) s.palette = 'saturn';
       if (!s.settings || typeof s.settings !== 'object' || Array.isArray(s.settings)) s.settings = {};
       s.settings.studyGoalMins = Math.max(10, parseInt(s.settings.studyGoalMins, 10) || 120);
       s.settings.focusGoalMins = Math.max(10, parseInt(s.settings.focusGoalMins, 10) || 60);
@@ -3138,6 +3692,21 @@
       if (!Array.isArray(s.wellness.meals)) s.wellness.meals = [];
       if (!s.wellness.water || typeof s.wellness.water !== 'object' || Array.isArray(s.wellness.water)) s.wellness.water = {};
       if (!s.achievements || typeof s.achievements !== 'object' || typeof s.achievements.unlocked !== 'object') s.achievements = null;
+      if (!s.shop || typeof s.shop !== 'object' || Array.isArray(s.shop)) s.shop = {};
+      if (!Array.isArray(s.shop.owned)) s.shop.owned = [];
+      s.shop.spent = Math.max(0, parseInt(s.shop.spent, 10) || 0);
+      s.shop.bonusCoins = Math.max(0, parseInt(s.shop.bonusCoins, 10) || 0);
+      s.shop.seenLevel = Math.max(0, parseInt(s.shop.seenLevel, 10) || 0);
+      if (!s.shop.pets || typeof s.shop.pets !== 'object' || Array.isArray(s.shop.pets)) s.shop.pets = {};
+      if (!s.shop.elixirs || typeof s.shop.elixirs !== 'object' || Array.isArray(s.shop.elixirs)) s.shop.elixirs = { starberry: 1, nebula: 0 };
+      s.shop.elixirs.starberry = Math.max(0, parseInt(s.shop.elixirs.starberry, 10) || 0);
+      s.shop.elixirs.nebula = Math.max(0, parseInt(s.shop.elixirs.nebula, 10) || 0);
+      if (!s.shop.chests || typeof s.shop.chests !== 'object' || Array.isArray(s.shop.chests)) s.shop.chests = { pending: [], pity: 0, totalOpened: 0, recent: [] };
+      if (!Array.isArray(s.shop.chests.pending)) s.shop.chests.pending = [];
+      if (!Array.isArray(s.shop.chests.recent)) s.shop.chests.recent = [];
+      s.shop.chests.pity = Math.max(0, parseInt(s.shop.chests.pity, 10) || 0);
+      s.shop.chests.totalOpened = Math.max(0, parseInt(s.shop.chests.totalOpened, 10) || 0);
+      if (!Array.isArray(s.shop.relics)) s.shop.relics = [];
       return s;
     }
 
@@ -3467,6 +4036,7 @@
 
     // ---- Level & XP ----
     const LEVEL_NAMES = ['Stardust', 'Comet', 'Asteroid', 'Moon', 'Planet', 'Gas Giant', 'Ringed Giant', 'Star', 'Nebula', 'Galaxy'];
+    const LEVEL_ICONS = ['✨', '☄️', '🪨', '🌙', '🌍', '🟤', '🪐', '⭐', '🌌', '🌀'];
 
     function computeXP() {
       const studyMin = Math.floor(studySecondsSum(() => true) / 60);
@@ -3482,9 +4052,11 @@
       const level = Math.floor(Math.sqrt(xp / 40)) + 1;
       const base = 40 * Math.pow(level - 1, 2);
       const next = 40 * Math.pow(level, 2);
+      const idx = Math.min(level - 1, LEVEL_NAMES.length - 1);
       return {
         xp, level,
-        name: LEVEL_NAMES[Math.min(level - 1, LEVEL_NAMES.length - 1)],
+        name: LEVEL_NAMES[idx],
+        icon: LEVEL_ICONS[idx],
         pct: Math.max(0, Math.min(100, Math.round(((xp - base) / (next - base)) * 100))),
         toNext: next - xp
       };
@@ -3494,9 +4066,9 @@
       const lv = computeLevel();
       return `
         <div class="mx-1 mb-1 px-3 py-2.5 rounded-xl glass-recessed">
-          <div class="flex items-center justify-between text-[11px] font-semibold">
-            <span style="color: var(--ink);">Lv ${lv.level} · <span style="color: var(--accent);">${lv.name}</span></span>
-            <span class="tabular-nums font-medium" style="color: var(--ink-muted);">${lv.xp} XP</span>
+          <div class="flex items-center justify-between gap-2 text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1 min-w-0 truncate" style="color: var(--ink);"><span class="text-xs leading-none shrink-0" aria-hidden="true">${lv.icon}</span><span class="truncate">Lv ${lv.level} · <span style="color: var(--accent);">${lv.name}</span></span></span>
+            <span class="tabular-nums font-medium shrink-0" style="color: var(--ink-muted);">${lv.xp} XP</span>
           </div>
           <div class="mt-1.5 h-1 rounded-full overflow-hidden" style="background: var(--edge);"><div class="h-full rounded-full transition-all duration-700" style="width:${lv.pct}%; background: var(--accent);"></div></div>
         </div>`;
@@ -3584,6 +4156,7 @@
         celebrate(true);
         showToast(`🏆 Achievement unlocked: ${fresh.map(a => a.name).join(', ')}`);
       }
+      if (typeof checkLevelRewards === 'function') checkLevelRewards();
     }
 
     // ---- After-render animations (rings + count-up numbers) ----
@@ -3731,7 +4304,7 @@
             </div>
             <div class="flex items-stretch gap-2.5 flex-wrap xl:shrink-0">
               <div class="px-3.5 py-2 rounded-xl bg-indigo-500/10 text-center">
-                <div class="text-sm font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">🪐 Lv ${lv.level}</div>
+                <div class="text-sm font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">${lv.icon} Lv ${lv.level}</div>
                 <div class="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">${lv.name} · ${lv.toNext} XP to go</div>
               </div>
               <div class="px-3.5 py-2 rounded-xl bg-amber-500/10 text-center">
@@ -3817,7 +4390,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
               <h2 class="text-sm font-semibold">Achievements <span class="text-slate-400 font-normal">· ${count}/${ACHIEVEMENTS.length}</span></h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Level ${lv.level} · ${lv.name} — ${lv.toNext} XP to the next level</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${lv.icon} Level ${lv.level} · ${lv.name} — ${lv.toNext} XP to the next level</p>
             </div>
             <div class="w-full sm:w-56 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-indigo-500" style="width:${lv.pct}%"></div></div>
           </div>
@@ -4892,7 +5465,61 @@
       { id: 'cap', label: 'Cap' },
       { id: 'headband', label: 'Headband' }
     ];
-    const roomUI = { board: 'today', zone: 'main', createVis: 'public', selectedMemberId: null, rightTab: 'chat' };
+    const SHOP_ITEMS = [
+      // Desk items
+      { id: 'desk_coffee', slot: 'deskItem', val: 'coffee', icon: '☕', name: 'Warm Latte', desc: 'Steaming ceramic mug on your desk', price: 90, levelUnlock: 1, rarity: 'common' },
+      { id: 'desk_plant', slot: 'deskItem', val: 'plant', icon: '🪴', name: 'Desk Succulent', desc: 'Terracotta pot with calm jade leaves', price: 140, levelUnlock: 5, rarity: 'common' },
+      { id: 'desk_candle', slot: 'deskItem', val: 'candle', icon: '🕯️', name: 'Amber Candle', desc: 'Warm beeswax glow beside your notes', price: 160, rarity: 'common' },
+      { id: 'desk_globe', slot: 'deskItem', val: 'globe', icon: '🌍', name: 'Star Globe', desc: 'Brass-mounted miniature cosmic globe', price: 340, rarity: 'rare' },
+      { id: 'desk_comet_lantern', slot: 'deskItem', val: 'comet_lantern', icon: '🏮', name: 'Comet Lantern', desc: 'Floating starlight lantern relic from chests', price: 0, rarity: 'rare', dropOnly: true },
+      // Pets & Companions (animate & evolve across 3 stages in 3D!)
+      { id: 'pet_cat', slot: 'pet', val: 'cat', icon: '🐱', name: 'Calico Cat', desc: 'Sleepy gold-and-cream desk companion', price: 120, levelUnlock: 2, rarity: 'common' },
+      { id: 'pet_owl', slot: 'pet', val: 'owl', icon: '🦉', name: 'Scholar Owl', desc: 'Snowy owl with bright golden eyes', price: 200, levelUnlock: 4, rarity: 'rare' },
+      { id: 'pet_shiba', slot: 'pet', val: 'shiba', icon: '🐕', name: 'Study Shiba', desc: 'Loyal golden pup cheering your focus', price: 320, rarity: 'rare' },
+      { id: 'pet_mini_saturn', slot: 'pet', val: 'mini_saturn', icon: '🪐', name: 'Mini Saturn', desc: 'Orbiting golden ringed planet pet', price: 450, levelUnlock: 7, rarity: 'epic' },
+      { id: 'pet_dragon', slot: 'pet', val: 'dragon', icon: '🐉', name: 'Pocket Dragon', desc: 'Tiny cosmic violet winged dragon', price: 680, levelUnlock: 9, rarity: 'epic' },
+      { id: 'pet_phoenix', slot: 'pet', val: 'phoenix', icon: '🔥', name: 'Star Phoenix', desc: 'Radiant golden firebird companion', price: 900, levelUnlock: 10, rarity: 'legendary' },
+      { id: 'pet_astral_fox', slot: 'pet', val: 'astral_fox', icon: '🦊', name: 'Astral Fox', desc: 'Twin-tailed starlight fox · chest exclusive', price: 0, rarity: 'legendary', dropOnly: true },
+      // Headwear cosmetics
+      { id: 'hat_cat_ears', slot: 'hat', val: 'cat_ears', icon: '😺', name: 'Cat Ears', desc: 'Plush velvet ears with gold trim', price: 150, rarity: 'common' },
+      { id: 'hat_wizard', slot: 'hat', val: 'wizard', icon: '🧙', name: 'Star Wizard Hat', desc: 'Midnight cosmic hat with gold brim', price: 180, levelUnlock: 3, rarity: 'rare' },
+      { id: 'hat_crown', slot: 'hat', val: 'crown', icon: '👑', name: 'Gold Crown', desc: 'Gleaming 3-point Saturn gold crown', price: 420, levelUnlock: 6, rarity: 'epic' },
+      { id: 'hat_halo', slot: 'hat', val: 'halo', icon: '😇', name: 'Solar Halo', desc: 'Floating warm ring above your head', price: 560, levelUnlock: 8, rarity: 'epic' },
+      { id: 'hat_eclipse_crown', slot: 'hat', val: 'eclipse_crown', icon: '🌑', name: 'Eclipse Crown', desc: 'Obsidian & gold solar eclipse circlet · relic', price: 0, rarity: 'epic', dropOnly: true },
+      { id: 'hat_void_halo', slot: 'hat', val: 'void_halo', icon: '💫', name: 'Void Halo', desc: 'Orbiting dual-ring starlight halo · relic', price: 0, rarity: 'legendary', dropOnly: true },
+      // Auras (ring & sparkles around your seat)
+      { id: 'aura_gold_ring', slot: 'aura', val: 'gold_ring', icon: '✨', name: 'Gold Ring Aura', desc: 'Rotating Saturn gold halo on the floor', price: 260, levelUnlock: 5, rarity: 'rare' },
+      { id: 'aura_stardust', slot: 'aura', val: 'stardust', icon: '🌟', name: 'Stardust Sparkles', desc: 'Orbiting gold & violet star motes', price: 380, levelUnlock: 7, rarity: 'epic' },
+      { id: 'aura_aurora', slot: 'aura', val: 'aurora', icon: '🌌', name: 'Nebula Aurora', desc: 'Shimmering cosmic ring around your desk', price: 620, levelUnlock: 9, rarity: 'epic' },
+      { id: 'aura_supernova', slot: 'aura', val: 'supernova', icon: '🌠', name: 'Supernova Aura', desc: 'Radiant twin-ring crown & rising shards · relic', price: 0, rarity: 'legendary', dropOnly: true }
+    ];
+    const SHOP_CATEGORIES = [
+      { id: 'companions', label: '🐾 Companions' },
+      { id: 'chests', label: '🎁 Relics & Chests' },
+      { id: 'all', label: 'All' },
+      { id: 'pet', label: 'Pets' },
+      { id: 'hat', label: 'Headwear' },
+      { id: 'deskItem', label: 'Desk' },
+      { id: 'aura', label: 'Auras' }
+    ];
+    const PET_XP_THRESHOLDS = [0, 60, 160, 320, 550];
+    const PET_STAGE_NAMES = { 1: 'Hatchling', 2: 'Adept', 3: 'Ascended' };
+    const RARITY_META = {
+      common: { label: 'Common', badge: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-400/25', ring: '#94a3b8', glow: 'border-slate-300/60 dark:border-slate-700/80' },
+      rare: { label: 'Rare', badge: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-400/35', ring: '#38bdf8', glow: 'border-sky-400/45' },
+      epic: { label: 'Epic', badge: 'bg-violet-500/18 text-violet-700 dark:text-violet-300 border-violet-400/40', ring: '#a78bfa', glow: 'border-violet-400/50' },
+      legendary: { label: 'Cosmic Legendary', badge: 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-400/50', ring: '#f4d58a', glow: 'border-amber-400/60' }
+    };
+    const ELIXIR_META = {
+      starberry: { id: 'starberry', icon: '🍓', name: 'Starberry Treat', xp: 50, price: 75, desc: '+50 Companion XP instantly' },
+      nebula: { id: 'nebula', icon: '🧪', name: 'Nebula Elixir', xp: 150, price: 200, desc: '+150 Companion XP surge' }
+    };
+    const LIB_MOODS = [
+      { id: 'golden', icon: '🕯️', label: 'Golden' },
+      { id: 'midnight', icon: '🌌', label: 'Midnight' },
+      { id: 'dusk', icon: '🌇', label: 'Dusk' }
+    ];
+    const roomUI = { board: 'today', zone: 'main', createVis: 'public', selectedMemberId: null, rightTab: 'chat', shopTab: 'companions', roomMood: 'golden' };
 
     // ---- Minimal MQTT 3.1.1 client over WebSocket (QoS 0, retained messages, last-will) ----
     class MiniMqtt {
@@ -5030,7 +5657,697 @@
     function roomSave() { try { localStorage.setItem(ROOM_KEY, JSON.stringify(roomStore)); } catch (e) { /* ignore */ } }
     function roomRandom(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ROOM_ALPHABET[b % ROOM_ALPHABET.length]).join(''); }
     function defaultAvatarLook() {
-      return { skin: '#e8b892', hair: 'short', hairColor: '#4a3020', outfit: '#d4a24c', hat: 'beret' };
+      return { skin: '#e8b892', hair: 'short', hairColor: '#4a3020', outfit: '#d4a24c', hat: 'beret', pet: 'none', petLv: 1, petStage: 1, deskItem: 'none', aura: 'none' };
+    }
+    function ensureShopState() {
+      if (!state.shop || typeof state.shop !== 'object') state.shop = {};
+      if (!Array.isArray(state.shop.owned)) state.shop.owned = [];
+      if (!Array.isArray(state.shop.relics)) state.shop.relics = [];
+      if (!state.shop.pets || typeof state.shop.pets !== 'object') state.shop.pets = {};
+      if (!state.shop.elixirs || typeof state.shop.elixirs !== 'object') state.shop.elixirs = { starberry: 1, nebula: 0 };
+      if (!state.shop.chests || typeof state.shop.chests !== 'object') state.shop.chests = { pending: [], pity: 0, totalOpened: 0, recent: [] };
+      if (!Array.isArray(state.shop.chests.pending)) state.shop.chests.pending = [];
+      if (!Array.isArray(state.shop.chests.recent)) state.shop.chests.recent = [];
+      return state.shop;
+    }
+    function shopCoinsEarned() {
+      const lv = computeLevel();
+      return lv.xp + Math.max(0, lv.level - 1) * 60;
+    }
+    function shopBalance() {
+      const sh = ensureShopState();
+      return Math.max(0, shopCoinsEarned() + (sh.bonusCoins || 0) - (sh.spent || 0));
+    }
+    function shopItemById(id) {
+      return SHOP_ITEMS.find(it => it.id === id) || null;
+    }
+    function shopItemBySlotVal(slot, val) {
+      if (!val || val === 'none') return null;
+      return SHOP_ITEMS.find(it => it.slot === slot && it.val === val) || null;
+    }
+    function shopIsUnlocked(item) {
+      if (!item) return false;
+      const sh = ensureShopState();
+      if (sh.relics.includes(item.id)) return true;
+      const lv = computeLevel().level;
+      if (item.levelUnlock && lv >= item.levelUnlock) return true;
+      return sh.owned.includes(item.id);
+    }
+    function shopRarityMeta(rarity) {
+      return RARITY_META[rarity] || RARITY_META.common;
+    }
+
+    // ---- Pet Leveling, Evolution & Interactions ----
+    function petGetData(petVal) {
+      const sh = ensureShopState();
+      if (!petVal || petVal === 'none') return { xp: 0, lastPatDay: '', patsToday: 0 };
+      if (!sh.pets[petVal] || typeof sh.pets[petVal] !== 'object') {
+        sh.pets[petVal] = { xp: 0, lastPatDay: '', patsToday: 0 };
+      }
+      return sh.pets[petVal];
+    }
+    function petLevelInfo(petVal, overrideLv, overrideStage) {
+      if (typeof overrideLv === 'number' && overrideLv >= 1) {
+        const lv = Math.max(1, Math.min(5, Math.round(overrideLv)));
+        const stage = overrideStage ? Math.max(1, Math.min(3, Math.round(overrideStage))) : (lv >= 5 ? 3 : lv >= 3 ? 2 : 1);
+        return { level: lv, stage, stageName: PET_STAGE_NAMES[stage], xp: 0, curFloor: 0, nextReq: null, pct: 100 };
+      }
+      const data = petGetData(petVal);
+      const xp = Math.max(0, parseInt(data.xp, 10) || 0);
+      let lv = 1;
+      for (let i = 0; i < PET_XP_THRESHOLDS.length; i++) {
+        if (xp >= PET_XP_THRESHOLDS[i]) lv = i + 1;
+      }
+      const stage = lv >= 5 ? 3 : lv >= 3 ? 2 : 1;
+      const curFloor = PET_XP_THRESHOLDS[lv - 1] || 0;
+      const nextReq = lv < 5 ? PET_XP_THRESHOLDS[lv] : null;
+      const pct = nextReq ? Math.min(100, Math.round(((xp - curFloor) / (nextReq - curFloor)) * 100)) : 100;
+      return { level: lv, stage, stageName: PET_STAGE_NAMES[stage], xp, curFloor, nextReq, pct };
+    }
+    function petSyncMeLook(pushNow) {
+      const me = roomMe();
+      me.look = Object.assign(defaultAvatarLook(), me.look || {});
+      if (me.look.pet && me.look.pet !== 'none') {
+        const info = petLevelInfo(me.look.pet);
+        me.look.petLv = info.level;
+        me.look.petStage = info.stage;
+      } else {
+        me.look.petLv = 1;
+        me.look.petStage = 1;
+      }
+      roomSave();
+      if (pushNow && roomRt.status === 'connected') roomPublishAll();
+    }
+    function playRarityChime(rarity) {
+      try {
+        const ctx = AudioEngine.ensureContext();
+        if (!ctx) return;
+        const seq = rarity === 'legendary' ? [523.25, 659.25, 783.99, 1046.5]
+          : rarity === 'epic' ? [440, 554.37, 659.25, 880]
+          : rarity === 'rare' ? [440, 587.33, 739.99]
+          : [440, 554.37];
+        const t0 = ctx.currentTime;
+        seq.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = rarity === 'legendary' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, t0 + i * 0.085);
+          gain.gain.setValueAtTime(0.0001, t0 + i * 0.085);
+          gain.gain.exponentialRampToValueAtTime(0.11, t0 + i * 0.085 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.085 + 0.42);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t0 + i * 0.085); osc.stop(t0 + i * 0.085 + 0.45);
+        });
+      } catch (e) { /* ignore */ }
+    }
+    function petShowEvolutionModal(petItem, newLv, newStage, prevStage) {
+      const evolved = newStage > prevStage;
+      const stageDesc = newStage === 3
+        ? 'Ascended form unlocked! Twin orbiting wisps, radiant crown/crest, and celestial glow now display live to everyone in the Study Room.'
+        : newStage === 2
+        ? 'Adept form unlocked! Richer 3D silhouette, signature accessory, and golden shimmer now shine beside your desk.'
+        : '';
+      openModal(`
+        <div class="p-6 text-center space-y-4">
+          <div class="mx-auto w-20 h-20 rounded-full bg-amber-500/20 border-2 border-amber-400/60 flex items-center justify-center text-5xl shadow-lg">${petItem.icon}</div>
+          <div class="space-y-1">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-amber-500 dark:text-amber-300">${evolved ? '✨ Companion Evolution ✨' : 'Companion Level Up'}</div>
+            <h3 class="text-xl font-bold">${escapeHtml(petItem.name)} reached Lv ${newLv}!</h3>
+            <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-300">Stage ${newStage} · ${PET_STAGE_NAMES[newStage]}</p>
+          </div>
+          ${stageDesc ? `<p class="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto leading-relaxed">${stageDesc}</p>` : ''}
+          <div class="flex items-center justify-center gap-2 pt-2">
+            <button type="button" onclick="openShopModal('companions')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950">View Companion</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Awesome</button>
+          </div>
+        </div>`);
+    }
+    function petAddXp(petVal, amount, sourceLabel, silent) {
+      if (!petVal || petVal === 'none' || amount <= 0) return null;
+      const petItem = shopItemBySlotVal('pet', petVal);
+      if (!petItem) return null;
+      const before = petLevelInfo(petVal);
+      const data = petGetData(petVal);
+      data.xp = Math.max(0, (parseInt(data.xp, 10) || 0) + amount);
+      const after = petLevelInfo(petVal);
+      saveState();
+      if (roomMe().look && roomMe().look.pet === petVal) {
+        petSyncMeLook(true);
+        if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.scene) SaturnLibrary3D.syncMembers();
+        roomSyncLibraryUI();
+      }
+      if (after.level > before.level) {
+        playRarityChime(after.stage > before.stage ? 'legendary' : 'rare');
+        celebrate(after.stage > before.stage);
+        if (!silent && after.stage > before.stage) {
+          petShowEvolutionModal(petItem, after.level, after.stage, before.stage);
+        } else if (!silent) {
+          showToast(`${petItem.icon} ${petItem.name} leveled up to Lv ${after.level}!`);
+        }
+      } else if (!silent && sourceLabel) {
+        showToast(`${petItem.icon} +${amount} XP (${sourceLabel})`);
+      }
+      return { before, after, petItem };
+    }
+    function petAwardFocusXp(mins) {
+      const petVal = (roomMe().look || {}).pet;
+      if (!petVal || petVal === 'none') return;
+      const xp = Math.max(10, Math.min(180, Math.round(mins * 1.4)));
+      petAddXp(petVal, xp, `${mins}m focus`, false);
+    }
+    function petAwardHabitXp(dateKey) {
+      if (dateKey !== getTodayKey()) return;
+      const petVal = (roomMe().look || {}).pet;
+      if (!petVal || petVal === 'none') return;
+      petAddXp(petVal, 15, 'habit done', true);
+    }
+    function petInteractPat(memberId) {
+      const me = roomMe();
+      const targetId = memberId || me.id;
+      if (targetId === me.id) {
+        const petVal = (me.look || {}).pet;
+        const petItem = shopItemBySlotVal('pet', petVal);
+        if (!petItem) { showToast('Equip a pet first to pat it!'); return; }
+        if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.triggerPetBurst) {
+          SaturnLibrary3D.triggerPetBurst(me.id);
+        }
+        const today = getTodayKey();
+        const data = petGetData(petVal);
+        if (data.lastPatDay !== today) { data.lastPatDay = today; data.patsToday = 0; }
+        if (data.patsToday < 3) {
+          data.patsToday += 1;
+          petAddXp(petVal, 15, `daily pat ${data.patsToday}/3`, false);
+        } else {
+          showToast(`${petItem.icon} ${petItem.name} purrs happily!`);
+        }
+        playRarityChime('common');
+        if (document.getElementById('shop-companions-root')) renderShopModal();
+        return;
+      }
+      // Pat a friend's pet over live MQTT
+      const friend = roomMembersList().find(x => x.id === targetId);
+      const friendPet = friend && friend.look ? shopItemBySlotVal('pet', friend.look.pet) : null;
+      if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.triggerPetBurst) {
+        SaturnLibrary3D.triggerPetBurst(targetId);
+      }
+      if (roomRt.status === 'connected') {
+        const now = Date.now();
+        if (now - (roomRt.lastCheer['pat_' + targetId] || 0) >= 4000) {
+          roomRt.lastCheer['pat_' + targetId] = now;
+          roomPublish('c/' + me.id, { v: 1, id: roomRandom(8), from: me.id, name: me.name, to: targetId, kind: 'pat', petName: friendPet ? friendPet.name : 'pet', ts: now }, false);
+        }
+      }
+      showToast(friendPet ? `✋ Patted ${friend.name}'s ${friendPet.icon} ${friendPet.name}!` : `✋ Sent a friendly pat!`);
+    }
+    function petFeedElixir(kind) {
+      const meta = ELIXIR_META[kind];
+      if (!meta) return;
+      const sh = ensureShopState();
+      const petVal = (roomMe().look || {}).pet;
+      const petItem = shopItemBySlotVal('pet', petVal);
+      if (!petItem) { showToast('Equip a companion first!'); return; }
+      if ((sh.elixirs[kind] || 0) <= 0) { showToast(`No ${meta.name} left — earn chests or buy one!`); return; }
+      const info = petLevelInfo(petVal);
+      if (info.level >= 5) { showToast(`${petItem.icon} ${petItem.name} is already maxed at Lv 5 Ascended!`); return; }
+      sh.elixirs[kind] -= 1;
+      saveState();
+      playRarityChime('rare');
+      if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.triggerPetBurst) SaturnLibrary3D.triggerPetBurst(roomMe().id);
+      const res = petAddXp(petVal, meta.xp, meta.name, false);
+      if (!res || res.after.stage <= res.before.stage) renderShopModal();
+    }
+    function shopBuyElixir(kind) {
+      const meta = ELIXIR_META[kind];
+      if (!meta) return;
+      const sh = ensureShopState();
+      const bal = shopBalance();
+      if (bal < meta.price) {
+        showToast(`Need ${meta.price - bal} more Stardust ⭐`);
+        return;
+      }
+      sh.spent = (sh.spent || 0) + meta.price;
+      sh.elixirs[kind] = (sh.elixirs[kind] || 0) + 1;
+      saveState();
+      playRarityChime('common');
+      showToast(`Bought ${meta.icon} ${meta.name}!`);
+      roomSyncLibraryUI();
+      renderShopModal();
+    }
+
+    // ---- Constellation Relic Chests & Rare Drops ----
+    function chestRollForSession(mins, isManual) {
+      if (mins < 15) return null;
+      const sh = ensureShopState();
+      const tier = mins >= 45 ? 'astral' : mins >= 25 ? 'golden' : 'starlight';
+      const label = tier === 'astral' ? 'Astral Deep-Work Chest' : tier === 'golden' ? 'Golden Focus Chest' : 'Starlight Chest';
+      const chest = {
+        id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        tier,
+        label,
+        mins,
+        at: Date.now()
+      };
+      sh.chests.pending.unshift(chest);
+      if (sh.chests.pending.length > 20) sh.chests.pending = sh.chests.pending.slice(0, 20);
+      saveState();
+      roomSyncLibraryUI();
+      showToast(`🎁 Dropped a ${label}! Open it in Relics & Chests.`);
+      return chest;
+    }
+    function chestPickRarity(tier, pityCount) {
+      if (pityCount >= 4) {
+        return Math.random() < 0.35 ? 'legendary' : 'epic';
+      }
+      const r = Math.random();
+      if (tier === 'astral') {
+        if (r < 0.14) return 'legendary';
+        if (r < 0.44) return 'epic';
+        if (r < 0.80) return 'rare';
+        return 'common';
+      }
+      if (tier === 'golden') {
+        if (r < 0.08) return 'legendary';
+        if (r < 0.28) return 'epic';
+        if (r < 0.66) return 'rare';
+        return 'common';
+      }
+      if (r < 0.04) return 'legendary';
+      if (r < 0.18) return 'epic';
+      if (r < 0.52) return 'rare';
+      return 'common';
+    }
+    function chestOpenById(cid) {
+      const sh = ensureShopState();
+      const idx = cid ? sh.chests.pending.findIndex(c => c.id === cid) : 0;
+      if (idx < 0 || !sh.chests.pending[idx]) { showToast('No chest ready to open yet!'); return; }
+      const chest = sh.chests.pending.splice(idx, 1)[0];
+      const rarity = chestPickRarity(chest.tier, sh.chests.pity || 0);
+      sh.chests.totalOpened = (sh.chests.totalOpened || 0) + 1;
+      if (rarity === 'epic' || rarity === 'legendary') sh.chests.pity = 0;
+      else sh.chests.pity = (sh.chests.pity || 0) + 1;
+
+      const rewards = [];
+      // 1. Bonus Stardust (refunded against spent, floored gracefully by adding to negative spent credit? Better: track bonusCoins!)
+      const bonusDust = rarity === 'legendary' ? 240 : rarity === 'epic' ? 140 : rarity === 'rare' ? 85 : 45;
+      sh.bonusCoins = (sh.bonusCoins || 0) + bonusDust;
+      rewards.push({ icon: '⭐', title: `+${bonusDust} Stardust`, sub: 'Added to your Shop balance' });
+
+      // 2. Elixir treat
+      const elixirKind = (rarity === 'legendary' || (rarity === 'epic' && Math.random() < 0.7)) ? 'nebula' : 'starberry';
+      const elixirQty = rarity === 'legendary' ? 2 : 1;
+      sh.elixirs[elixirKind] = (sh.elixirs[elixirKind] || 0) + elixirQty;
+      const em = ELIXIR_META[elixirKind];
+      rewards.push({ icon: em.icon, title: `${elixirQty}× ${em.name}`, sub: em.desc });
+
+      // 3. Rare / Epic / Legendary Relic cosmetic drop
+      let droppedRelic = null;
+      const pool = SHOP_ITEMS.filter(it => it.dropOnly && !sh.relics.includes(it.id));
+      if (pool.length && (rarity === 'legendary' || rarity === 'epic' || (rarity === 'rare' && Math.random() < 0.45))) {
+        const same = pool.filter(it => it.rarity === rarity);
+        const pickFrom = same.length ? same : pool;
+        droppedRelic = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+        sh.relics.push(droppedRelic.id);
+        if (!sh.owned.includes(droppedRelic.id)) sh.owned.push(droppedRelic.id);
+        rewards.unshift({ icon: droppedRelic.icon, title: droppedRelic.name, sub: `${shopRarityMeta(droppedRelic.rarity).label} Relic Unlocked!`, relicId: droppedRelic.id });
+      }
+
+      sh.chests.recent.unshift({
+        id: chest.id,
+        label: chest.label,
+        rarity,
+        summary: droppedRelic ? `${droppedRelic.icon} ${droppedRelic.name}` : `+${bonusDust} ⭐ · ${elixirQty}× ${em.name}`,
+        at: Date.now()
+      });
+      if (sh.chests.recent.length > 10) sh.chests.recent = sh.chests.recent.slice(0, 10);
+
+      saveState();
+      playRarityChime(rarity);
+      celebrate(rarity === 'epic' || rarity === 'legendary');
+      roomSyncLibraryUI();
+      const rm = shopRarityMeta(rarity);
+      openModal(`
+        <div class="p-6 text-center space-y-4">
+          <div class="mx-auto w-20 h-20 rounded-2xl border-2 ${rm.glow} bg-indigo-500/12 flex items-center justify-center text-5xl shadow-xl">${droppedRelic ? droppedRelic.icon : '🎁'}</div>
+          <div class="space-y-1">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${rm.badge}">${rm.label} Drop</span>
+            <h3 class="text-xl font-bold mt-1">${escapeHtml(chest.label)}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Opened from your ${chest.mins}m focus session</p>
+          </div>
+          <div class="space-y-2 text-left">
+            ${rewards.map(rw => `
+              <div class="flex items-center gap-3 p-3 rounded-xl border ${rw.relicId ? rm.glow + ' bg-amber-500/10' : 'border-slate-200/70 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-900/60'}">
+                <div class="text-2xl shrink-0">${rw.icon}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold">${escapeHtml(rw.title)}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(rw.sub)}</div>
+                </div>
+                ${rw.relicId ? `<button type="button" onclick="shopEquipItem('${rw.relicId}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950 shrink-0">Equip</button>` : ''}
+              </div>`).join('')}
+          </div>
+          <div class="flex items-center justify-center gap-2 pt-2">
+            ${sh.chests.pending.length ? `<button type="button" onclick="chestOpenById()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950">Open next (${sh.chests.pending.length})</button>` : ''}
+            <button type="button" onclick="openShopModal('chests')" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Back to Relics</button>
+          </div>
+        </div>`);
+    }
+
+    function checkLevelRewards() {
+      const sh = ensureShopState();
+      const lv = computeLevel().level;
+      const prevSeen = sh.seenLevel || 0;
+      if (prevSeen === 0) {
+        sh.seenLevel = lv;
+        SHOP_ITEMS.forEach(it => {
+          if (it.levelUnlock && lv >= it.levelUnlock && !sh.owned.includes(it.id)) {
+            sh.owned.push(it.id);
+          }
+        });
+        saveState();
+        return;
+      }
+      if (lv > prevSeen) {
+        const newly = SHOP_ITEMS.filter(it => it.levelUnlock && it.levelUnlock > prevSeen && it.levelUnlock <= lv);
+        sh.seenLevel = lv;
+        newly.forEach(it => {
+          if (!sh.owned.includes(it.id)) sh.owned.push(it.id);
+        });
+        saveState();
+        if (newly.length) {
+          celebrate(true);
+          showToast(`${LEVEL_ICONS[Math.min(lv - 1, LEVEL_ICONS.length - 1)]} Level ${lv}! Unlocked: ${newly.map(it => it.icon + ' ' + it.name).join(', ')}`);
+        }
+      }
+    }
+    function shopBuyItem(id) {
+      const item = shopItemById(id);
+      if (!item) return;
+      if (item.dropOnly && !shopIsUnlocked(item)) {
+        showToast('🎁 Relic exclusive — earn it from Constellation Chests!');
+        return;
+      }
+      if (shopIsUnlocked(item)) { shopEquipItem(id); return; }
+      const bal = shopBalance();
+      if (bal < item.price) {
+        showToast(`Need ${item.price - bal} more Stardust ⭐ — study or finish habits to earn more!`);
+        return;
+      }
+      const sh = ensureShopState();
+      sh.spent = (sh.spent || 0) + item.price;
+      if (!sh.owned.includes(item.id)) sh.owned.push(item.id);
+      saveState();
+      const me = roomMe();
+      me.look = Object.assign(defaultAvatarLook(), me.look || {});
+      me.look[item.slot] = item.val;
+      if (item.slot === 'pet') petSyncMeLook(false);
+      roomSave();
+      playRarityChime(item.rarity || 'common');
+      celebrate(false);
+      if (roomRt.status === 'connected') roomPublishAll();
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.syncMembers();
+      roomSyncLibraryUI();
+      showToast(`Purchased & equipped ${item.icon} ${item.name}!`);
+      renderShopModal();
+    }
+    function shopEquipItem(id) {
+      const item = shopItemById(id);
+      if (!item || !shopIsUnlocked(item)) return;
+      const me = roomMe();
+      me.look = Object.assign(defaultAvatarLook(), me.look || {});
+      if (me.look[item.slot] === item.val) {
+        me.look[item.slot] = 'none';
+        showToast(`Unequipped ${item.name}`);
+      } else {
+        me.look[item.slot] = item.val;
+        showToast(`Equipped ${item.icon} ${item.name}`);
+      }
+      petSyncMeLook(false);
+      roomSave();
+      if (roomRt.status === 'connected') roomPublishAll();
+      if (typeof SaturnLibrary3D !== 'undefined') SaturnLibrary3D.syncMembers();
+      roomSyncLibraryUI();
+      renderShopModal();
+    }
+    function openShopModal(tab) {
+      if (tab) roomUI.shopTab = tab;
+      checkLevelRewards();
+      renderShopModal();
+    }
+    function setShopTab(tab) {
+      roomUI.shopTab = tab;
+      renderShopModal();
+    }
+    function renderShopCompanionsHtml(meLook, bal) {
+      const sh = ensureShopState();
+      const activePetItem = shopItemBySlotVal('pet', meLook.pet);
+      const ownedPets = SHOP_ITEMS.filter(it => it.slot === 'pet' && shopIsUnlocked(it));
+      const lockedPets = SHOP_ITEMS.filter(it => it.slot === 'pet' && !shopIsUnlocked(it));
+      const activeInfo = activePetItem ? petLevelInfo(activePetItem.val) : null;
+      const activeData = activePetItem ? petGetData(activePetItem.val) : null;
+      const patsLeft = activeData ? Math.max(0, 3 - (activeData.lastPatDay === getTodayKey() ? (activeData.patsToday || 0) : 0)) : 0;
+
+      const heroCard = activePetItem ? `
+        <div id="shop-companions-root" class="rounded-2xl border ${shopRarityMeta(activePetItem.rarity).glow} bg-indigo-500/8 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-14 h-14 rounded-2xl bg-slate-900/80 border border-amber-400/40 flex items-center justify-center text-3xl shrink-0 shadow-md">${activePetItem.icon}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold">${escapeHtml(activePetItem.name)}</span>
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${shopRarityMeta(activePetItem.rarity).badge}">Lv ${activeInfo.level} · ${activeInfo.stageName}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Stage ${activeInfo.stage}/3 · Shown live on your 3D desk to everyone</div>
+              </div>
+            </div>
+            <button type="button" onclick="petInteractPat('${roomMe().id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-200 border border-amber-400/35 shrink-0">✋ Pat (${patsLeft} XP left)</button>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[10.5px] font-semibold mb-1">
+              <span>Companion XP</span>
+              <span class="tabular-nums text-slate-500 dark:text-slate-400">${activeInfo.nextReq ? `${activeInfo.xp} / ${activeInfo.nextReq} XP (${activeInfo.pct}%)` : `${activeInfo.xp} XP · MAX Ascended ✨`}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${activeInfo.pct}%;background:linear-gradient(90deg,#a2601a,#e2a93f,#f4d58a);"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-2.5 text-[10px]">
+              ${[1, 2, 3].map(st => `
+                <div class="rounded-lg border px-2 py-1.5 text-center ${activeInfo.stage >= st ? 'border-amber-400/50 bg-amber-500/12 text-amber-700 dark:text-amber-200 font-semibold' : 'border-slate-200/60 dark:border-slate-800 text-slate-400'}">
+                  <div>Stage ${st}</div>
+                  <div>${PET_STAGE_NAMES[st]}${st === 2 ? ' (Lv 3)' : st === 3 ? ' (Lv 5)' : ' (Lv 1)'}</div>
+                </div>`).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            ${Object.values(ELIXIR_META).map(em => {
+              const qty = sh.elixirs[em.id] || 0;
+              return `<div class="rounded-xl border border-slate-200/70 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/50 p-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">${em.icon} ${em.name} <span class="text-indigo-600 dark:text-indigo-300">×${qty}</span></div>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400">+${em.xp} XP</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${qty > 0 && activeInfo.level < 5 ? `<button type="button" onclick="petFeedElixir('${em.id}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/30">Feed</button>` : ''}
+                  <button type="button" onclick="shopBuyElixir('${em.id}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold ${bal >= em.price ? 'bg-indigo-600 hover:bg-indigo-500 text-slate-950' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-400'}">${em.price}⭐</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>` : `
+        <div id="shop-companions-root" class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center space-y-1.5">
+          <div class="text-3xl">🐾</div>
+          <div class="text-sm font-semibold">No companion equipped yet</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Equip a pet below so it gains XP from your focus sessions and evolves across 3 3D forms.</p>
+        </div>`;
+
+      const petGrid = [...ownedPets, ...lockedPets].map(it => {
+        const unlocked = shopIsUnlocked(it);
+        const equipped = meLook.pet === it.val;
+        const info = petLevelInfo(it.val);
+        const rm = shopRarityMeta(it.rarity);
+        return `<div class="rounded-xl border p-3 flex items-center gap-2.5 ${equipped ? 'border-emerald-400/55 bg-emerald-500/8' : rm.glow + ' bg-slate-50/60 dark:bg-slate-900/45'}">
+          <div class="w-10 h-10 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-2xl shrink-0">${it.icon}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold truncate">${escapeHtml(it.name)}</div>
+            <div class="flex items-center gap-1 flex-wrap mt-0.5">
+              <span class="px-1.5 py-0 rounded text-[9.5px] font-semibold border ${rm.badge}">${rm.label}</span>
+              ${unlocked ? `<span class="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">Lv ${info.level} · ${info.stageName}</span>` : it.dropOnly ? `<span class="text-[10px] text-amber-500 font-semibold">Chest Relic</span>` : `<span class="text-[10px] text-slate-500">${it.price} ⭐</span>`}
+            </div>
+          </div>
+          ${equipped
+            ? `<button type="button" onclick="shopEquipItem('${it.id}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 shrink-0">Active</button>`
+            : unlocked
+            ? `<button type="button" onclick="shopEquipItem('${it.id}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/35 shrink-0">Equip</button>`
+            : it.dropOnly
+            ? `<button type="button" onclick="setShopTab('chests')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/30 shrink-0">Chests</button>`
+            : `<button type="button" onclick="shopBuyItem('${it.id}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold ${bal >= it.price ? 'bg-indigo-600 hover:bg-indigo-500 text-slate-950' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-400'} shrink-0">Buy</button>`}
+        </div>`;
+      }).join('');
+
+      return `${heroCard}<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${petGrid}</div>`;
+    }
+    function renderShopChestsHtml() {
+      const sh = ensureShopState();
+      const pending = sh.chests.pending || [];
+      const pity = Math.min(4, sh.chests.pity || 0);
+      const relicItems = SHOP_ITEMS.filter(it => it.dropOnly);
+      return `
+        <div class="rounded-2xl border border-amber-400/40 bg-amber-500/8 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold">Constellation Relic Chests</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Finish any 15m+ focus session to drop a chest (25m & 45m boost Epic & Legendary odds).</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-200 border border-amber-400/40 tabular-nums">${pending.length} ready</span>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[10.5px] font-semibold mb-1">
+              <span>Epic+ Pity Counter</span>
+              <span class="tabular-nums text-violet-600 dark:text-violet-300">${pity} / 5 (${pity >= 4 ? 'Next chest GUARANTEED Epic+!' : `${5 - pity} until guaranteed Epic+`})</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${Math.min(100, ((pity + 1) / 5) * 100)}%;background:linear-gradient(90deg,#6366f1,#a78bfa,#f4d58a);"></div>
+            </div>
+          </div>
+          ${pending.length ? `<div class="space-y-2">${pending.map(ch => `
+            <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-amber-400/35 bg-slate-50/75 dark:bg-slate-900/60">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="text-2xl shrink-0">🎁</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold truncate">${escapeHtml(ch.label)}</div>
+                  <div class="text-[10.5px] text-slate-500 dark:text-slate-400">${ch.mins}m focus reward</div>
+                </div>
+              </div>
+              <button type="button" onclick="chestOpenById('${ch.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-slate-950 shrink-0">Open</button>
+            </div>`).join('')}</div>`
+            : `<div class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-3 text-center text-xs text-slate-500 dark:text-slate-400">No chests waiting — complete a 15m+ focus block to earn one!</div>`}
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rare Chest-Exclusive Relics</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${relicItems.map(it => {
+              const unlocked = shopIsUnlocked(it);
+              const rm = shopRarityMeta(it.rarity);
+              const equipped = (roomMe().look || {})[it.slot] === it.val;
+              return `<div class="rounded-xl border p-3 flex items-center gap-2.5 ${unlocked ? rm.glow + ' bg-indigo-500/8' : 'border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/35 opacity-85'}">
+                <div class="w-10 h-10 rounded-xl bg-slate-900/80 border border-white/10 flex items-center justify-center text-2xl shrink-0">${it.icon}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-semibold truncate">${escapeHtml(it.name)}</div>
+                  <span class="px-1.5 py-0 rounded text-[9.5px] font-semibold border ${rm.badge}">${rm.label}</span>
+                </div>
+                ${unlocked
+                  ? `<button type="button" onclick="shopEquipItem('${it.id}')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-semibold ${equipped ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35' : 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/35'}">${equipped ? 'Active' : 'Equip'}</button>`
+                  : `<span class="text-[10px] font-semibold text-slate-400 shrink-0">🔒 Drop</span>`}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        ${sh.chests.recent.length ? `<div class="space-y-1.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Drops</div>
+          <div class="space-y-1">${sh.chests.recent.slice(0, 5).map(rc => `
+            <div class="flex items-center justify-between gap-2 text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-50/60 dark:bg-slate-900/45 border border-slate-200/50 dark:border-slate-800">
+              <span class="truncate"><span class="px-1.5 py-0 mr-1 rounded text-[9.5px] font-semibold border ${shopRarityMeta(rc.rarity).badge}">${shopRarityMeta(rc.rarity).label}</span>${escapeHtml(rc.summary)}</span>
+              <span class="text-[10px] text-slate-400 shrink-0">${roomAgo(rc.at)}</span>
+            </div>`).join('')}</div>
+        </div>` : ''}`;
+    }
+    function renderShopModal() {
+      const lv = computeLevel();
+      const bal = shopBalance();
+      const sh = ensureShopState();
+      const pendingCount = (sh.chests.pending || []).length;
+      const meLook = Object.assign(defaultAvatarLook(), roomMe().look || {});
+      const tab = roomUI.shopTab || 'companions';
+      const nextLvItem = SHOP_ITEMS.filter(it => it.levelUnlock && it.levelUnlock > lv.level).sort((a, b) => a.levelUnlock - b.levelUnlock)[0];
+      const slotLabel = { pet: 'Pet', hat: 'Headwear', deskItem: 'Desk', aura: 'Aura' };
+
+      let bodyHtml = '';
+      if (tab === 'companions') {
+        bodyHtml = `<div class="space-y-3 max-h-[52vh] overflow-y-auto pr-1">${renderShopCompanionsHtml(meLook, bal)}</div>`;
+      } else if (tab === 'chests') {
+        bodyHtml = `<div class="space-y-3 max-h-[52vh] overflow-y-auto pr-1">${renderShopChestsHtml()}</div>`;
+      } else {
+        const items = tab === 'all' ? SHOP_ITEMS : SHOP_ITEMS.filter(it => it.slot === tab);
+        const cards = items.map(it => {
+          const unlocked = shopIsUnlocked(it);
+          const equipped = meLook[it.slot] === it.val;
+          const rm = shopRarityMeta(it.rarity);
+          const lvBadge = it.dropOnly
+            ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${rm.badge}">${unlocked ? 'Relic owned' : 'Chest Relic'}</span>`
+            : it.levelUnlock
+            ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${lv.level >= it.levelUnlock ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' : 'bg-indigo-500/12 text-indigo-700 dark:text-indigo-300'}">${lv.level >= it.levelUnlock ? 'Lv ' + it.levelUnlock + ' gift' : 'Free at Lv ' + it.levelUnlock}</span>`
+            : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold border ${rm.badge}">${rm.label}</span>`;
+          let actionBtn;
+          if (equipped) {
+            actionBtn = `<button type="button" onclick="shopEquipItem('${it.id}')" class="w-full py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition-colors">Equipped · Remove</button>`;
+          } else if (unlocked) {
+            actionBtn = `<button type="button" onclick="shopEquipItem('${it.id}')" class="w-full py-1.5 rounded-xl text-[11px] font-semibold bg-indigo-500/20 text-indigo-700 dark:text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/30 transition-colors">Equip</button>`;
+          } else if (it.dropOnly) {
+            actionBtn = `<button type="button" onclick="setShopTab('chests')" class="w-full py-1.5 rounded-xl text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/35 hover:bg-amber-500/25 transition-colors">🎁 From Relic Chests</button>`;
+          } else {
+            const canAfford = bal >= it.price;
+            actionBtn = `<button type="button" onclick="shopBuyItem('${it.id}')" class="w-full py-1.5 rounded-xl text-[11px] font-semibold transition-all ${canAfford ? 'bg-indigo-600 hover:bg-indigo-500 text-slate-950' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:opacity-90'}">Buy · ${it.price} ⭐</button>`;
+          }
+          return `
+            <div class="rounded-2xl border p-3.5 flex flex-col justify-between gap-2.5 transition-all ${equipped ? 'border-emerald-400/50 bg-emerald-500/5' : rm.glow + ' bg-slate-50/70 dark:bg-slate-900/50'}">
+              <div class="space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-500/12 border border-indigo-400/25 flex items-center justify-center text-2xl shrink-0">${it.icon}</div>
+                  <div class="flex flex-col items-end gap-1">
+                    ${lvBadge}
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 font-medium">${slotLabel[it.slot] || ''}</span>
+                  </div>
+                </div>
+                <div class="text-xs font-semibold leading-tight" style="color: var(--ink);">${escapeHtml(it.name)}</div>
+                <div class="text-[11px] leading-snug text-slate-500 dark:text-slate-400">${escapeHtml(it.desc)}</div>
+              </div>
+              ${actionBtn}
+            </div>`;
+        }).join('');
+        bodyHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[52vh] overflow-y-auto pr-1">${cards}</div>`;
+      }
+
+      openModal(`
+        <div class="p-5 sm:p-6 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${libAvatarThumbSvg(meLook, 52)}
+              <div class="min-w-0">
+                <h3 class="text-lg font-semibold leading-tight">Saturn Room Shop & Relics</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Evolve pets, crack Relic Chests, and show off live in the 3D library.</p>
+              </div>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 -m-1 rounded-xl text-slate-400 hover:text-white transition-colors" aria-label="Close shop">✕</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl border border-indigo-400/30 bg-indigo-500/10">
+            <div class="flex items-center gap-3">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider font-semibold text-indigo-700 dark:text-indigo-300">Stardust Balance</div>
+                <div class="text-lg font-bold tabular-nums" style="color: var(--ink);">⭐ ${bal.toLocaleString()}</div>
+              </div>
+              <div class="h-7 w-px bg-indigo-400/25"></div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-300 leading-tight">
+                <div><b>${lv.icon} Lv ${lv.level}</b> · ${lv.name}</div>
+                <div class="text-[10.5px] text-slate-500 dark:text-slate-400">${nextLvItem ? `Next free gift at Lv ${nextLvItem.levelUnlock}: ${nextLvItem.icon} ${nextLvItem.name}` : 'All level rewards unlocked!'}</div>
+              </div>
+            </div>
+            ${pendingCount ? `<button type="button" onclick="setShopTab('chests')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950">🎁 ${pendingCount} Chest${pendingCount > 1 ? 's' : ''}</button>` : `<span class="text-[10.5px] text-slate-500 dark:text-slate-400">15m+ focus drops chests</span>`}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${SHOP_CATEGORIES.map(c => `
+              <button type="button" onclick="setShopTab('${c.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${tab === c.id ? 'bg-indigo-500/25 border-indigo-400/50 text-indigo-700 dark:text-indigo-200' : 'border-slate-200/80 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/70'}">${c.label}${c.id === 'chests' && pendingCount ? ` (${pendingCount})` : ''}</button>
+            `).join('')}
+          </div>
+
+          ${bodyHtml}
+
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+            <button type="button" onclick="openAvatarLookModal()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-300 hover:underline">Customize hair & outfit →</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Done</button>
+          </div>
+        </div>`);
     }
     function roomMe() {
       if (!roomStore.me || !roomStore.me.id) {
@@ -5472,10 +6789,19 @@
         if (!obj.id || roomRt.seenCheers[obj.id] || Date.now() - roomTs(obj.ts) > 30000) return;
         roomRt.seenCheers[obj.id] = 1;
         const who = roomClean(obj.name, 24) || 'A friend';
-        const msg = obj.kind === 'come' ? `📣 ${who} says: come study with us!` : `👏 ${who} is cheering you on!`;
+        const isPat = obj.kind === 'pat';
+        const petNm = isPat ? roomClean(obj.petName || 'companion', 24) : '';
+        const msg = isPat ? `✋ ${who} patted your ${petNm}!`
+          : obj.kind === 'come' ? `📣 ${who} says: come study with us!`
+          : `👏 ${who} is cheering you on!`;
         roomPushFeed(msg);
         showToast(msg);
-        celebrate(false);
+        if (isPat && typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.triggerPetBurst) {
+          SaturnLibrary3D.triggerPetBurst(me.id);
+          playRarityChime('common');
+        } else {
+          celebrate(false);
+        }
         roomRefreshUI();
       } else if (rest === 'meta') {
         const ts = roomTs(obj.ts);
@@ -5879,9 +7205,34 @@
         ? `<path d="M12 17 C12 9, 36 9, 36 17 Z" fill="${l.outfit}" /><rect x="18" y="15" width="18" height="3" rx="1.5" fill="${l.outfit}" />`
         : l.hat === 'headband'
         ? `<path d="M12 18 C14 11, 34 11, 36 18" fill="none" stroke="${l.outfit}" stroke-width="3.5" stroke-linecap="round"/>`
+        : l.hat === 'wizard'
+        ? `<ellipse cx="24" cy="14" rx="14" ry="3.5" fill="#1e1b4b" stroke="#e2a93f" stroke-width="1"/><path d="M14 14 L24 2 L34 14 Z" fill="#1e1b4b" stroke="#e2a93f" stroke-width="1"/><circle cx="24" cy="9" r="1.6" fill="#f4d58a"/>`
+        : l.hat === 'crown'
+        ? `<path d="M13 16 L15 7 L20 12 L24 5 L28 12 L33 7 L35 16 Z" fill="#e2a93f" stroke="#7c4d0f" stroke-width="1"/>`
+        : l.hat === 'halo'
+        ? `<ellipse cx="24" cy="7" rx="10" ry="2.6" fill="none" stroke="#f7e3b0" stroke-width="2.2"/>`
+        : l.hat === 'cat_ears'
+        ? `<path d="M14 16 L15 6 L22 13 Z M34 16 L33 6 L26 13 Z" fill="#2b2140" stroke="#e2a93f" stroke-width="1"/>`
+        : l.hat === 'eclipse_crown'
+        ? `<path d="M13 16 L15 8 L20 12 L24 5 L28 12 L33 8 L35 16 Z" fill="#0f1126" stroke="#f4d58a" stroke-width="1.2"/><circle cx="24" cy="9" r="3" fill="#0a0b1a" stroke="#f4d58a" stroke-width="1"/>`
+        : l.hat === 'void_halo'
+        ? `<ellipse cx="24" cy="7.5" rx="11" ry="2.6" fill="none" stroke="#c4b5fd" stroke-width="2"/><ellipse cx="24" cy="7.5" rx="8.5" ry="4" fill="none" stroke="#f4d58a" stroke-width="1.2" transform="rotate(-14 24 7.5)"/>`
         : '';
-      return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" class="shrink-0 rounded-full bg-slate-800/90 border border-indigo-400/30">
+      const petItem = shopItemBySlotVal('pet', l.pet);
+      const petStage = (l.petStage === 3 || l.petStage === 2) ? l.petStage : 1;
+      const petStroke = petStage === 3 ? '#f4d58a' : petStage === 2 ? '#a78bfa' : '#e2a93f';
+      const auraRing = l.aura === 'gold_ring'
+        ? `<circle cx="24" cy="24" r="22.5" fill="none" stroke="#e2a93f" stroke-width="1.6" opacity="0.8"/>`
+        : l.aura === 'stardust'
+        ? `<circle cx="24" cy="24" r="22.5" fill="none" stroke="#f4d58a" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.9"/>`
+        : l.aura === 'aurora'
+        ? `<circle cx="24" cy="24" r="22.5" fill="none" stroke="#8b5cf6" stroke-width="2" opacity="0.9"/>`
+        : l.aura === 'supernova'
+        ? `<circle cx="24" cy="24" r="22.5" fill="none" stroke="#f4d58a" stroke-width="2" opacity="0.95"/><circle cx="24" cy="24" r="20.2" fill="none" stroke="#a78bfa" stroke-width="1.1" stroke-dasharray="4 3" opacity="0.85"/>`
+        : '';
+      return `<svg width="${s}" height="${s}" viewBox="0 0 48 48" class="shrink-0 rounded-full bg-slate-800/90 border border-indigo-400/30 overflow-visible">
         <rect width="48" height="48" rx="24" fill="#181f3a"/>
+        ${auraRing}
         <path d="M10 48 C10 34, 38 34, 38 48 Z" fill="${l.outfit}"/>
         ${l.hair === 'long' || l.hair === 'bob' ? `<rect x="12" y="14" width="24" height="${l.hair === 'long' ? 22 : 15}" rx="8" fill="${l.hairColor}"/>` : ''}
         ${l.hair === 'bun' ? `<circle cx="24" cy="8" r="5" fill="${l.hairColor}"/>` : ''}
@@ -5891,6 +7242,7 @@
         <circle cx="27.5" cy="23" r="1.4" fill="#1e1b2e"/>
         <path d="M21.5 27 Q24 29 26.5 27" fill="none" stroke="#1e1b2e" stroke-width="1.3" stroke-linecap="round"/>
         ${hatSvg}
+        ${petItem ? `<circle cx="38" cy="38" r="8.5" fill="#0f1126" stroke="${petStroke}" stroke-width="${petStage >= 3 ? '1.6' : '1.1'}"/><text x="38" y="41.8" text-anchor="middle" font-size="10">${petItem.icon}</text>` : ''}
       </svg>`;
     }
 
@@ -5926,11 +7278,14 @@
             <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Hair style</label>${chips('hair', LIB_HAIR_STYLES)}</div>
             <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Hair color</label>${swatch('hairColor', LIB_HAIR_COLORS)}</div>
             <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Clothes</label>${swatch('outfit', LIB_OUTFIT_COLORS)}</div>
-            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Headwear</label>${chips('hat', LIB_HATS)}</div>
+            <div><label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">Headwear</label>${chips('hat', [...LIB_HATS, ...SHOP_ITEMS.filter(it => it.slot === 'hat' && shopIsUnlocked(it)).map(it => ({ id: it.val, label: it.icon + ' ' + it.name }))])}</div>
           </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-            <button type="button" onclick="saveAvatarLook()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-500 hover:bg-indigo-600 text-slate-950">Save look</button>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+            <button type="button" onclick="openShopModal()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-300 hover:underline">🛍️ Pets & items shop →</button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+              <button type="button" onclick="saveAvatarLook()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-500 hover:bg-indigo-600 text-slate-950">Save look</button>
+            </div>
           </div>
         </div>`);
     }
@@ -6107,8 +7462,8 @@
       renderer: null, scene: null, camera: null, raf: null, container: null, overlay: null,
       zone: 'main', roomTitle: 'SATURN LIBRARY',
       worldGroup: null, dynamicGroup: null,
-      chairMeshes: [], avatarHitMeshes: [], doorHitMeshes: [],
-      seatPositions: {}, avatarRecords: [],
+      chairMeshes: [], avatarHitMeshes: [], petHitMeshes: [], doorHitMeshes: [],
+      seatPositions: {}, avatarRecords: [], lights: null, motes: null, bursts: [], _tmpVec: null,
       camTarget: null, camPos: null, desiredPos: null, desiredTarget: null,
       orbitYaw: 0, orbitPitch: 0.72, orbitDist: 24,
       isDragging: false, dragMoved: false, lastPtr: { x: 0, y: 0 },
@@ -6211,6 +7566,31 @@
         this.dynamicGroup = new THREE.Group();
         this.scene.add(this.worldGroup);
         this.scene.add(this.dynamicGroup);
+        this.lights = { hemi, dir, warmCenter, warmFront };
+        this.bursts = [];
+        this._tmpVec = new THREE.Vector3();
+
+        // Ambient floating celestial starlight motes
+        const moteCount = 110;
+        const motePos = new Float32Array(moteCount * 3);
+        const moteCol = new Float32Array(moteCount * 3);
+        const goldC = new THREE.Color(0xf4d58a);
+        const vioC = new THREE.Color(0xa78bfa);
+        for (let i = 0; i < moteCount; i++) {
+          motePos[i * 3] = (Math.random() - 0.5) * 26;
+          motePos[i * 3 + 1] = 1.2 + Math.random() * 8.5;
+          motePos[i * 3 + 2] = (Math.random() - 0.5) * 22;
+          const c = i % 3 === 0 ? vioC : goldC;
+          moteCol[i * 3] = c.r; moteCol[i * 3 + 1] = c.g; moteCol[i * 3 + 2] = c.b;
+        }
+        const moteGeo = new THREE.BufferGeometry();
+        moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+        moteGeo.setAttribute('color', new THREE.BufferAttribute(moteCol, 3));
+        const moteMat = new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false });
+        this.motes = new THREE.Points(moteGeo, moteMat);
+        this.scene.add(this.motes);
+
+        this.setMood(roomUI.roomMood || 'golden');
 
         this.camPos = new THREE.Vector3(0, 18, 21);
         this.camTarget = new THREE.Vector3(0, 0.6, 0.8);
@@ -6230,6 +7610,58 @@
           this._animate();
         };
         loop();
+      },
+
+      setMood(moodId) {
+        const id = moodId === 'midnight' || moodId === 'dusk' ? moodId : 'golden';
+        roomUI.roomMood = id;
+        if (!this.scene || !this.lights) return;
+        const presets = {
+          golden: { bg: 0x090c1b, fog: 0x090c1b, hemiSky: 0x9ab3f5, hemiGnd: 0x261a14, hemiI: 0.78, dir: 0xffe9c7, dirI: 0.85, c1: 0xffcb78, c1I: 0.9, c2: 0xffd699, c2I: 0.55, exp: 1.15 },
+          midnight: { bg: 0x050716, fog: 0x050716, hemiSky: 0x7c8cf8, hemiGnd: 0x16112d, hemiI: 0.62, dir: 0xc7d2fe, dirI: 0.68, c1: 0x8b5cf6, c1I: 0.85, c2: 0x38bdf8, c2I: 0.48, exp: 1.05 },
+          dusk: { bg: 0x130b1a, fog: 0x130b1a, hemiSky: 0xfdba74, hemiGnd: 0x2d132c, hemiI: 0.72, dir: 0xfed7aa, dirI: 0.92, c1: 0xf59e0b, c1I: 0.95, c2: 0xfb7185, c2I: 0.46, exp: 1.12 }
+        };
+        const p = presets[id];
+        this.scene.background = new THREE.Color(p.bg);
+        this.scene.fog = new THREE.FogExp2(p.fog, 0.014);
+        this.lights.hemi.color.setHex(p.hemiSky);
+        this.lights.hemi.groundColor.setHex(p.hemiGnd);
+        this.lights.hemi.intensity = p.hemiI;
+        this.lights.dir.color.setHex(p.dir);
+        this.lights.dir.intensity = p.dirI;
+        this.lights.warmCenter.color.setHex(p.c1);
+        this.lights.warmCenter.intensity = p.c1I;
+        this.lights.warmFront.color.setHex(p.c2);
+        this.lights.warmFront.intensity = p.c2I;
+        if (this.renderer) this.renderer.toneMappingExposure = p.exp;
+        if (this.motes && this.motes.material) {
+          this.motes.material.opacity = id === 'midnight' ? 0.88 : 0.62;
+        }
+      },
+
+      triggerPetBurst(memberId) {
+        if (!this.scene) return;
+        const rec = this.avatarRecords.find(r => r.member && r.member.id === memberId);
+        if (!rec || !rec.mesh) return;
+        rec.petBounceUntil = (this.clock ? this.clock.getElapsedTime() : 0) + 0.9;
+        const pg = rec.mesh.userData && rec.mesh.userData.petGroup;
+        const worldPos = new THREE.Vector3();
+        if (pg) pg.getWorldPosition(worldPos);
+        else rec.mesh.getWorldPosition(worldPos);
+        worldPos.y += 0.25;
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.18, 0.022, 8, 24),
+          new THREE.MeshBasicMaterial({ color: 0xf4d58a, transparent: true, opacity: 0.95 })
+        );
+        ring.position.copy(worldPos);
+        ring.rotation.x = Math.PI / 2;
+        const star = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.08, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 1 })
+        );
+        star.position.copy(worldPos);
+        this.scene.add(ring, star);
+        this.bursts.push({ ring, star, born: this.clock ? this.clock.getElapsedTime() : 0, baseY: worldPos.y });
       },
 
       setZone(zone) {
@@ -6678,6 +8110,58 @@
           const brim = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.035, 0.2), outM);
           brim.position.set(0, 1.32, 0.22);
           g.add(cap, brim);
+        } else if (l.hat === 'wizard') {
+          const wizM = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.65 });
+          const goldM = new THREE.MeshStandardMaterial({ color: 0xe2a93f, metalness: 0.65, roughness: 0.28 });
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.035, 20), wizM);
+          brim.position.set(0, 1.41, 0);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.56, 18), wizM);
+          cone.position.set(0, 1.69, -0.02); cone.rotation.x = -0.12;
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 8, 20), goldM);
+          band.position.set(0, 1.44, 0); band.rotation.x = Math.PI / 2;
+          g.add(brim, cone, band);
+        } else if (l.hat === 'crown') {
+          const goldM = new THREE.MeshStandardMaterial({ color: 0xf4c44e, metalness: 0.78, roughness: 0.22, emissive: 0x6b4200, emissiveIntensity: 0.22 });
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.19, 0.11, 16, 1, true), goldM);
+          base.position.set(0, 1.47, 0);
+          g.add(base);
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * Math.PI * 2;
+            const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.13, 6), goldM);
+            spike.position.set(Math.sin(a) * 0.18, 1.56, Math.cos(a) * 0.18);
+            g.add(spike);
+          }
+        } else if (l.hat === 'halo') {
+          const haloM = new THREE.MeshBasicMaterial({ color: 0xf7e3b0 });
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.024, 10, 28), haloM);
+          halo.position.set(0, 1.66, 0); halo.rotation.x = Math.PI / 2;
+          g.add(halo);
+        } else if (l.hat === 'cat_ears') {
+          const earM = new THREE.MeshStandardMaterial({ color: 0x2b2140, roughness: 0.7 });
+          const inM = new THREE.MeshStandardMaterial({ color: 0xe2a93f, roughness: 0.5 });
+          [-1, 1].forEach(side => {
+            const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 4), earM);
+            ear.position.set(side * 0.16, 1.51, 0.02); ear.rotation.z = side * -0.22;
+            const inner = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 4), inM);
+            inner.position.set(side * 0.16, 1.50, 0.045); inner.rotation.z = side * -0.22;
+            g.add(ear, inner);
+          });
+        } else if (l.hat === 'eclipse_crown') {
+          const obsM = new THREE.MeshStandardMaterial({ color: 0x0f1126, metalness: 0.85, roughness: 0.22 });
+          const coronaM = new THREE.MeshBasicMaterial({ color: 0xf4d58a });
+          const band = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 10, 26), obsM);
+          band.position.set(0, 1.49, 0); band.rotation.x = Math.PI / 2;
+          const disc = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), obsM);
+          disc.position.set(0, 1.67, 0.12);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 22), coronaM);
+          ring.position.set(0, 1.67, 0.12);
+          g.add(band, disc, ring);
+        } else if (l.hat === 'void_halo') {
+          const v1 = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.022, 10, 30), new THREE.MeshBasicMaterial({ color: 0xc4b5fd }));
+          v1.position.set(0, 1.68, 0); v1.rotation.x = Math.PI / 2;
+          const v2 = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.016, 8, 26), new THREE.MeshBasicMaterial({ color: 0xf4d58a }));
+          v2.position.set(0, 1.70, 0); v2.rotation.x = Math.PI * 0.36; v2.rotation.z = 0.45;
+          g.add(v1, v2);
         }
 
         // Desk Study Prop (Book / Tablet / Laptop)
@@ -6708,6 +8192,272 @@
         }
         g.add(propG);
 
+        // Desk cosmetic item (Coffee / Succulent / Candle / Star Globe)
+        if (l.deskItem && l.deskItem !== 'none') {
+          const diG = new THREE.Group();
+          diG.position.set(0.42, 0.96, 0.58);
+          if (l.deskItem === 'coffee') {
+            const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.14, 12), new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.35 }));
+            mug.position.y = 0.07;
+            const brew = new THREE.Mesh(new THREE.CircleGeometry(0.062, 12), new THREE.MeshBasicMaterial({ color: 0x5c341f }));
+            brew.rotation.x = -Math.PI / 2; brew.position.y = 0.142;
+            const handle = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 8, 12), new THREE.MeshStandardMaterial({ color: 0xe2a93f, roughness: 0.4 }));
+            handle.position.set(0.075, 0.07, 0);
+            diG.add(mug, brew, handle);
+          } else if (l.deskItem === 'plant') {
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.11, 10), new THREE.MeshStandardMaterial({ color: 0xc26d4a, roughness: 0.85 }));
+            pot.position.y = 0.055;
+            const leafM = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.65 });
+            for (let i = 0; i < 5; i++) {
+              const a = (i / 5) * Math.PI * 2;
+              const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), leafM);
+              leaf.scale.set(0.7, 1.3, 0.7);
+              leaf.position.set(Math.cos(a) * 0.045, 0.14, Math.sin(a) * 0.045);
+              diG.add(leaf);
+            }
+            diG.add(pot);
+          } else if (l.deskItem === 'candle') {
+            const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xf4d58a, roughness: 0.5 }));
+            wax.position.y = 0.08;
+            const flame = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+            flame.scale.set(0.7, 1.4, 0.7); flame.position.y = 0.19;
+            diG.add(wax, flame);
+          } else if (l.deskItem === 'globe') {
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.04, 12), new THREE.MeshStandardMaterial({ color: 0xe2a93f, metalness: 0.7, roughness: 0.3 }));
+            base.position.y = 0.02;
+            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x3b3578, emissive: 0x241a52, emissiveIntensity: 0.45, roughness: 0.35 }));
+            orb.position.y = 0.17;
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.012, 8, 20), new THREE.MeshStandardMaterial({ color: 0xe2a93f, metalness: 0.75, roughness: 0.25 }));
+            ring.position.y = 0.17; ring.rotation.x = Math.PI * 0.38;
+            diG.add(base, orb, ring);
+          } else if (l.deskItem === 'comet_lantern') {
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.08, 0.05, 10), new THREE.MeshStandardMaterial({ color: 0xe2a93f, metalness: 0.8, roughness: 0.25 }));
+            stand.position.y = 0.025;
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 6), new THREE.MeshStandardMaterial({ color: 0xc29332, metalness: 0.75, roughness: 0.3 }));
+            rod.position.set(0, 0.16, 0);
+            const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+            core.position.set(0, 0.25, 0);
+            const cage = new THREE.Mesh(new THREE.TorusGeometry(0.10, 0.01, 6, 16), new THREE.MeshStandardMaterial({ color: 0xf4d58a, metalness: 0.85, roughness: 0.2 }));
+            cage.position.set(0, 0.25, 0); cage.rotation.x = Math.PI / 2;
+            diG.add(stand, rod, core, cage);
+          }
+          g.add(diG);
+        }
+
+        // 3D Pet / Companion (sits beside desk or orbits overhead)
+        let petGroup = null;
+        if (l.pet && l.pet !== 'none') {
+          petGroup = new THREE.Group();
+          if (l.pet === 'cat') {
+            petGroup.position.set(-0.46, 0.96, 0.56);
+            const furM = new THREE.MeshStandardMaterial({ color: 0xf4e4c1, roughness: 0.75 });
+            const patchM = new THREE.MeshStandardMaterial({ color: 0xd98a3c, roughness: 0.75 });
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), furM);
+            body.scale.set(0.95, 0.9, 1.15); body.position.y = 0.11;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), furM);
+            head.position.set(0, 0.23, 0.06);
+            [-1, 1].forEach(side => {
+              const ear = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.075, 4), patchM);
+              ear.position.set(side * 0.062, 0.32, 0.06);
+              petGroup.add(ear);
+            });
+            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.18, 8), patchM);
+            tail.position.set(0, 0.17, -0.14); tail.rotation.x = -0.6;
+            petGroup.add(body, head, tail);
+          } else if (l.pet === 'owl') {
+            petGroup.position.set(-0.44, 0.96, 0.56);
+            const wM = new THREE.MeshStandardMaterial({ color: 0xf8f3e8, roughness: 0.8 });
+            const wingM = new THREE.MeshStandardMaterial({ color: 0x9aa3b8, roughness: 0.75 });
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), wM);
+            body.scale.set(0.9, 1.25, 0.85); body.position.y = 0.15;
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.05, 4), new THREE.MeshStandardMaterial({ color: 0xe2a93f }));
+            beak.position.set(0, 0.21, 0.10); beak.rotation.x = Math.PI / 2;
+            [-1, 1].forEach(side => {
+              const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe2a93f }));
+              eye.position.set(side * 0.04, 0.24, 0.088);
+              const wing = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), wingM);
+              wing.scale.set(0.45, 1.2, 0.7); wing.position.set(side * 0.10, 0.14, 0);
+              petGroup.add(eye, wing);
+            });
+            petGroup.add(body, beak);
+          } else if (l.pet === 'shiba') {
+            petGroup.position.set(-0.48, 0.96, 0.56);
+            const shM = new THREE.MeshStandardMaterial({ color: 0xd9964a, roughness: 0.75 });
+            const bellyM = new THREE.MeshStandardMaterial({ color: 0xfaebd7, roughness: 0.8 });
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.16, 0.24), shM);
+            body.position.y = 0.12;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), shM);
+            head.position.set(0, 0.25, 0.10);
+            const snout = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.06, 0.09), bellyM);
+            snout.position.set(0, 0.23, 0.18);
+            [-1, 1].forEach(side => {
+              const ear = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.075, 4), shM);
+              ear.position.set(side * 0.065, 0.34, 0.09);
+              petGroup.add(ear);
+            });
+            const tail = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.018, 6, 10), shM);
+            tail.position.set(0, 0.22, -0.14);
+            petGroup.add(body, head, snout, tail);
+          } else if (l.pet === 'mini_saturn') {
+            petGroup.position.set(-0.46, 1.56, 0.26);
+            petGroup.userData.floatBase = 1.56;
+            const planet = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 14), new THREE.MeshStandardMaterial({ color: 0xe2a93f, emissive: 0x7c4d0f, emissiveIntensity: 0.35, roughness: 0.4 }));
+            const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.26, 28), new THREE.MeshBasicMaterial({ color: 0xf4d58a, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+            ring.rotation.x = Math.PI * 0.4; ring.rotation.y = 0.35;
+            petGroup.add(planet, ring);
+          } else if (l.pet === 'dragon') {
+            petGroup.position.set(-0.48, 1.54, 0.24);
+            petGroup.userData.floatBase = 1.54;
+            const drM = new THREE.MeshStandardMaterial({ color: 0x7c3aed, emissive: 0x3b0764, emissiveIntensity: 0.4, roughness: 0.45 });
+            const wingM = new THREE.MeshBasicMaterial({ color: 0xc4b5fd, side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 10), drM);
+            body.scale.set(0.9, 1.0, 1.25);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), drM);
+            head.position.set(0, 0.08, 0.11);
+            [-1, 1].forEach(side => {
+              const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.12), wingM);
+              wing.position.set(side * 0.14, 0.06, -0.02); wing.rotation.y = side * 0.35;
+              const horn = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4), new THREE.MeshStandardMaterial({ color: 0xf4d58a }));
+              horn.position.set(side * 0.036, 0.15, 0.10);
+              petGroup.add(wing, horn);
+            });
+            petGroup.add(body, head);
+          } else if (l.pet === 'phoenix') {
+            petGroup.position.set(-0.46, 1.62, 0.22);
+            petGroup.userData.floatBase = 1.62;
+            const pxM = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.3 });
+            const wingM = new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), pxM);
+            body.scale.set(0.85, 1.0, 1.3);
+            [-1, 1].forEach(side => {
+              const wing = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.11), wingM);
+              wing.position.set(side * 0.16, 0.04, 0); wing.rotation.z = side * 0.25;
+              petGroup.add(wing);
+            });
+            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 6), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
+            tail.position.set(0, -0.04, -0.18); tail.rotation.x = -Math.PI * 0.42;
+            petGroup.add(body, tail);
+          } else if (l.pet === 'astral_fox') {
+            petGroup.position.set(-0.46, 0.96, 0.56);
+            const foxM = new THREE.MeshStandardMaterial({ color: 0xe0e7ff, emissive: 0x4338ca, emissiveIntensity: 0.35, roughness: 0.48 });
+            const goldM = new THREE.MeshStandardMaterial({ color: 0xf4d58a, emissive: 0xd97706, emissiveIntensity: 0.4, roughness: 0.28 });
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), foxM);
+            body.scale.set(0.88, 0.92, 1.25); body.position.y = 0.11;
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), foxM);
+            head.position.set(0, 0.24, 0.08);
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), goldM);
+            gem.position.set(0, 0.16, 0.12);
+            [-1, 1].forEach(side => {
+              const ear = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.11, 4), goldM);
+              ear.position.set(side * 0.06, 0.35, 0.08); ear.rotation.z = side * -0.18;
+              const tail = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.22, 6), foxM);
+              tail.position.set(side * 0.065, 0.18, -0.16); tail.rotation.x = -0.75; tail.rotation.z = side * 0.32;
+              const tip = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+              tip.position.set(side * 0.095, 0.24, -0.22);
+              petGroup.add(ear, tail, tip);
+            });
+            petGroup.add(body, head, gem);
+          }
+
+          // 3-Stage Evolution Visual Upgrades (Hatchling → Adept → Ascended)
+          const petLvInfo = member.isMe ? petLevelInfo(l.pet) : petLevelInfo(l.pet, l.petLv || 1, l.petStage || 1);
+          const stage = petLvInfo.stage || 1;
+          const stageScale = stage === 3 ? 1.22 : stage === 2 ? 1.06 : 0.88;
+          petGroup.scale.setScalar(stageScale);
+          if (stage >= 2) {
+            const collar = new THREE.Mesh(
+              new THREE.TorusGeometry(0.115, 0.015, 8, 22),
+              new THREE.MeshBasicMaterial({ color: stage === 3 ? 0xf4d58a : 0xa78bfa })
+            );
+            collar.position.set(0, petGroup.userData.floatBase ? 0 : 0.20, petGroup.userData.floatBase ? 0 : 0.03);
+            collar.rotation.x = Math.PI / 2;
+            petGroup.add(collar);
+          }
+          if (stage >= 3) {
+            const haloY = petGroup.userData.floatBase ? 0.20 : 0.42;
+            const crownHalo = new THREE.Mesh(
+              new THREE.TorusGeometry(0.11, 0.013, 8, 24),
+              new THREE.MeshBasicMaterial({ color: 0xfde68a })
+            );
+            crownHalo.position.set(0, haloY, petGroup.userData.floatBase ? 0 : 0.04);
+            crownHalo.rotation.x = Math.PI / 2;
+            petGroup.add(crownHalo);
+            // Twin orbiting starlight wisps
+            const wispGroup = new THREE.Group();
+            wispGroup.position.y = petGroup.userData.floatBase ? 0 : 0.22;
+            [-1, 1].forEach(side => {
+              const wisp = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.038, 0),
+                new THREE.MeshBasicMaterial({ color: side > 0 ? 0xf4d58a : 0xc4b5fd })
+              );
+              wisp.position.set(side * 0.24, 0, 0);
+              wispGroup.add(wisp);
+            });
+            petGroup.add(wispGroup);
+            petGroup.userData.wispGroup = wispGroup;
+          }
+
+          // Clickable pet hit proxy (clicking pets triggers joyful pat burst!)
+          const petHit = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+          petHit.position.set(0, petGroup.userData.floatBase ? 0 : 0.18, 0);
+          petHit.userData = { type: 'pet', memberId: member.id };
+          petGroup.add(petHit);
+          this.petHitMeshes.push(petHit);
+
+          g.add(petGroup);
+        }
+
+        // Dynamic soft focus floor glow pool when actively studying
+        if (member.state === 'studying' || member.state === 'focusing') {
+          const pool = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.92, 32),
+            new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })
+          );
+          pool.rotation.x = -Math.PI / 2;
+          pool.position.y = 0.035;
+          g.add(pool);
+        }
+
+        // Seat / Floor Aura ring
+        let auraGroup = null;
+        if (l.aura && l.aura !== 'none') {
+          auraGroup = new THREE.Group();
+          if (l.aura === 'gold_ring') {
+            const r = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.028, 10, 40), new THREE.MeshBasicMaterial({ color: 0xe2a93f, transparent: true, opacity: 0.85 }));
+            r.rotation.x = Math.PI / 2; r.position.y = 0.08;
+            auraGroup.add(r);
+          } else if (l.aura === 'stardust') {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.018, 8, 36), new THREE.MeshBasicMaterial({ color: 0xf4d58a, transparent: true, opacity: 0.65 }));
+            ring.rotation.x = Math.PI / 2; ring.position.y = 0.08;
+            auraGroup.add(ring);
+            for (let i = 0; i < 6; i++) {
+              const a = (i / 6) * Math.PI * 2;
+              const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xf7e3b0 : 0xa78bfa }));
+              star.position.set(Math.cos(a) * 0.72, 0.35 + (i % 3) * 0.28, Math.sin(a) * 0.72);
+              auraGroup.add(star);
+            }
+          } else if (l.aura === 'aurora') {
+            const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.032, 10, 44), new THREE.MeshBasicMaterial({ color: 0x8b5cf6, transparent: true, opacity: 0.75 }));
+            r1.rotation.x = Math.PI / 2; r1.position.y = 0.09;
+            const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.022, 10, 36), new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.72 }));
+            r2.rotation.x = Math.PI / 2; r2.position.y = 0.14;
+            auraGroup.add(r1, r2);
+          } else if (l.aura === 'supernova') {
+            const r1 = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.032, 10, 48), new THREE.MeshBasicMaterial({ color: 0xf4d58a, transparent: true, opacity: 0.88 }));
+            r1.rotation.x = Math.PI / 2; r1.position.y = 0.10;
+            const r2 = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.02, 8, 40), new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.82 }));
+            r2.rotation.x = Math.PI * 0.42; r2.position.y = 0.22;
+            auraGroup.add(r1, r2);
+            for (let i = 0; i < 8; i++) {
+              const a = (i / 8) * Math.PI * 2;
+              const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfde68a : 0x7dd3fc }));
+              shard.position.set(Math.cos(a) * 0.78, 0.28 + (i % 4) * 0.25, Math.sin(a) * 0.78);
+              auraGroup.add(shard);
+            }
+          }
+          g.add(auraGroup);
+        }
+
         // Hit collider for clicking a person
         const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 1.5, 10), new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.y = 0.8;
@@ -6715,6 +8465,8 @@
         g.add(hit);
         this.avatarHitMeshes.push(hit);
 
+        g.userData.petGroup = petGroup;
+        g.userData.auraGroup = auraGroup;
         return g;
       },
 
@@ -6732,6 +8484,7 @@
         }
         this._clearGroup(this.dynamicGroup);
         this.avatarHitMeshes = [];
+        this.petHitMeshes = [];
         this.avatarRecords = [];
         if (this.overlay) this.overlay.innerHTML = '';
 
@@ -6753,11 +8506,14 @@
             pill.type = 'button';
             pill.className = 'lib-nameplate ' + (m.isMe ? 'lib-nameplate-me' : 'lib-nameplate-other');
             const dotColor = m.state === 'studying' || m.state === 'focusing' ? '#34d399' : m.state === 'break' ? '#60a5fa' : '#94a3b8';
-            pill.innerHTML = `<span class="lib-dot" style="background:${dotColor}"></span><span>${escapeHtml(m.name)}</span>`;
+            const petIt = shopItemBySlotVal('pet', m.look && m.look.pet);
+            const pInfo = petIt ? (m.isMe ? petLevelInfo(petIt.val) : petLevelInfo(petIt.val, m.look.petLv || 1, m.look.petStage || 1)) : null;
+            const stageTag = pInfo ? (pInfo.stage === 3 ? `<span style="font-size:9px;color:#f4d58a;font-weight:700">★5</span>` : `<span style="font-size:9px;opacity:0.8">L${pInfo.level}</span>`) : '';
+            pill.innerHTML = `<span class="lib-dot" style="background:${dotColor}"></span><span>${escapeHtml(m.name)}</span>${petIt ? `<span title="${escapeHtml(petIt.name)} · Lv ${pInfo.level} ${pInfo.stageName}" style="font-size:11px;line-height:1">${petIt.icon}${stageTag}</span>` : ''}`;
             pill.onclick = (ev) => { ev.stopPropagation(); libInspectMember(m.id); };
             this.overlay.appendChild(pill);
           }
-          this.avatarRecords.push({ member: m, mesh, pill, anchor: new THREE.Vector3(pos.x, 1.88, pos.z), studying: m.state === 'studying' || m.state === 'focusing' });
+          this.avatarRecords.push({ member: m, mesh, pill, petBounceUntil: 0, anchor: new THREE.Vector3(pos.x, 1.88, pos.z), studying: m.state === 'studying' || m.state === 'focusing' });
         });
       },
 
@@ -6828,7 +8584,8 @@
             const hit = this._pick(e);
             if (hit) {
               const ud = hit.object.userData;
-              if (ud.type === 'chair') libSitAt(ud.zone, ud.tableId, ud.seatIdx);
+              if (ud.type === 'pet') petInteractPat(ud.memberId);
+              else if (ud.type === 'chair') libSitAt(ud.zone, ud.tableId, ud.seatIdx);
               else if (ud.type === 'avatar') libInspectMember(ud.memberId);
               else if (ud.type === 'door') libSetZone('group');
             }
@@ -6849,7 +8606,7 @@
         this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         this.raycaster.setFromCamera(this.mouse, this.camera);
-        const targets = [...this.avatarHitMeshes, ...this.chairMeshes, ...this.doorHitMeshes];
+        const targets = [...this.petHitMeshes, ...this.avatarHitMeshes, ...this.chairMeshes, ...this.doorHitMeshes];
         const hits = this.raycaster.intersectObjects(targets, false);
         return hits.length ? hits[0] : null;
       },
@@ -6871,18 +8628,68 @@
         this.camera.position.copy(this.camPos);
         this.camera.lookAt(this.camTarget);
 
-        // Subtle avatar study breathing + project 2D nameplates
+        // Gentle floating starlight motes drift
+        if (this.motes) {
+          this.motes.rotation.y = t * 0.025;
+          this.motes.position.y = Math.sin(t * 0.45) * 0.22;
+        }
+
+        // Pet pat reaction burst rings (expand & fade)
+        for (let b = this.bursts.length - 1; b >= 0; b--) {
+          const item = this.bursts[b];
+          const age = t - item.born;
+          if (age > 0.9) {
+            this.scene.remove(item.ring, item.star);
+            if (item.ring.geometry) item.ring.geometry.dispose();
+            if (item.ring.material) item.ring.material.dispose();
+            if (item.star.geometry) item.star.geometry.dispose();
+            if (item.star.material) item.star.material.dispose();
+            this.bursts.splice(b, 1);
+            continue;
+          }
+          const k = age / 0.9;
+          const sc = 1 + k * 2.1;
+          item.ring.scale.set(sc, sc, sc);
+          item.ring.material.opacity = Math.max(0, (1 - k) * 0.95);
+          item.star.position.y = item.baseY + k * 0.65;
+          item.star.rotation.y = t * 6;
+          item.star.material.opacity = Math.max(0, 1 - k);
+        }
+
+        // Subtle avatar study breathing + evolving pet kinematics + project 2D nameplates
         const w = this.container ? this.container.clientWidth : 1;
         const h = this.container ? this.container.clientHeight : 1;
+        const tmpV = this._tmpVec || (this._tmpVec = new THREE.Vector3());
         this.avatarRecords.forEach((rec, i) => {
           if (rec.studying) rec.mesh.position.y = Math.sin(t * 2.1 + i) * 0.018;
           else rec.mesh.position.y = 0;
+          const pg = rec.mesh.userData && rec.mesh.userData.petGroup;
+          if (pg) {
+            const bouncing = rec.petBounceUntil && t < rec.petBounceUntil;
+            const bounceY = bouncing ? Math.abs(Math.sin((rec.petBounceUntil - t) * 14)) * 0.24 : 0;
+            if (typeof pg.userData.floatBase === 'number') {
+              pg.position.y = pg.userData.floatBase + Math.sin(t * 2.4 + i * 1.3) * 0.08 + bounceY;
+              pg.rotation.y = t * (bouncing ? 5.2 : 0.9) + i;
+            } else {
+              pg.position.y = 0.96 + bounceY;
+              pg.rotation.z = Math.sin(t * 2.2 + i) * (bouncing ? 0.16 : 0.04);
+              if (bouncing) pg.rotation.y = Math.sin((rec.petBounceUntil - t) * 12) * 0.45;
+              else pg.rotation.y = 0;
+            }
+            if (pg.userData.wispGroup) {
+              pg.userData.wispGroup.rotation.y = t * 1.8 + i;
+            }
+          }
+          const ag = rec.mesh.userData && rec.mesh.userData.auraGroup;
+          if (ag) {
+            ag.rotation.y = t * 0.65 + i * 0.7;
+          }
           if (rec.pill) {
-            const v = rec.anchor.clone().project(this.camera);
-            if (v.z < 1 && v.x >= -1.05 && v.x <= 1.05 && v.y >= -1.05 && v.y <= 1.05) {
+            tmpV.copy(rec.anchor).project(this.camera);
+            if (tmpV.z < 1 && tmpV.x >= -1.05 && tmpV.x <= 1.05 && tmpV.y >= -1.05 && tmpV.y <= 1.05) {
               rec.pill.style.display = 'inline-flex';
-              rec.pill.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
-              rec.pill.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+              rec.pill.style.left = ((tmpV.x * 0.5 + 0.5) * w) + 'px';
+              rec.pill.style.top = ((-tmpV.y * 0.5 + 0.5) * h) + 'px';
             } else {
               rec.pill.style.display = 'none';
             }
@@ -6897,7 +8704,8 @@
         if (this.resizeObs) { try { this.resizeObs.disconnect(); } catch (e) {} this.resizeObs = null; }
         if (this.renderer) { try { this.renderer.dispose(); } catch (e) {} this.renderer = null; }
         this.scene = null; this.camera = null; this.container = null; this.overlay = null;
-        this.chairMeshes = []; this.avatarHitMeshes = []; this.doorHitMeshes = []; this.avatarRecords = [];
+        this.lights = null; this.motes = null; this.bursts = [];
+        this.chairMeshes = []; this.avatarHitMeshes = []; this.petHitMeshes = []; this.doorHitMeshes = []; this.avatarRecords = [];
       }
     };
 
@@ -6913,8 +8721,10 @@
       const m = roomMembersList().find(x => x.id === roomUI.selectedMemberId);
       if (!m) return '';
       const live = roomLiveSecs(m);
+      const petIt = shopItemBySlotVal('pet', m.look && m.look.pet);
+      const pInfo = petIt ? (m.isMe ? petLevelInfo(petIt.val) : petLevelInfo(petIt.val, m.look.petLv || 1, m.look.petStage || 1)) : null;
       return `
-        <div class="absolute bottom-3 left-3 z-20 w-72 max-w-[calc(100%-1.5rem)] rounded-2xl bg-slate-950/92 border border-indigo-400/35 p-3.5 shadow-2xl backdrop-blur-md text-slate-100 space-y-2.5">
+        <div class="absolute bottom-3 left-3 z-20 w-72 max-w-[calc(100%-1.5rem)] rounded-2xl bg-slate-950/92 border border-indigo-400/35 p-3.5 shadow-2xl text-slate-100 space-y-2.5">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               ${libAvatarThumbSvg(m.look, 36)}
@@ -6926,16 +8736,76 @@
             <button type="button" onclick="libInspectMember(null)" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded-lg">✕</button>
           </div>
           ${m.goal ? `<div class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5">🎯 ${escapeHtml(m.goal)}</div>` : ''}
+          ${(() => {
+            const equippedItems = ['pet', 'hat', 'deskItem', 'aura'].map(sl => shopItemBySlotVal(sl, m.look && m.look[sl])).filter(Boolean);
+            return equippedItems.length ? `<div class="flex flex-wrap gap-1">${equippedItems.map(it => {
+              const extra = it.slot === 'pet' && pInfo ? ` · Lv ${pInfo.level} ${pInfo.stageName}` : '';
+              return `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-200 border border-amber-400/25">${it.icon} ${escapeHtml(it.name)}${extra}</span>`;
+            }).join('')}</div>` : '';
+          })()}
           <div class="flex items-center justify-between text-[11px] text-slate-400">
             <span>Today: <b class="text-slate-200">${fmtStudyTime(m.today)}</b></span>
             ${live > 0 ? `<span class="font-semibold text-emerald-300 tabular-nums">Live ${formatTimerClock(live)}</span>` : ''}
           </div>
-          ${m.isMe ? '' : `<div class="flex flex-wrap gap-1.5 pt-0.5">
+          ${m.isMe ? `<div class="flex gap-1.5">
+            ${petIt ? `<button type="button" onclick="petInteractPat('${m.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200">✋ Pat ${petIt.icon}</button>` : ''}
+            <button type="button" onclick="openShopModal('companions')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200">🛍️ Shop & Pets</button>
+          </div>` : `<div class="flex flex-wrap gap-1.5 pt-0.5">
             <button type="button" onclick="roomSendCheer('${m.id}','clap')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200">👏 Cheer</button>
+            ${petIt ? `<button type="button" onclick="petInteractPat('${m.id}')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200">✋ Pat ${petIt.icon}</button>` : ''}
             ${m.state === 'idle' ? `<button type="button" onclick="roomSendCheer('${m.id}','come')" class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">📣 Nudge</button>` : ''}
             ${m.sharedTimer ? `<button type="button" onclick="libJoinSharedTimer('${m.id}')" class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-indigo-500 hover:bg-indigo-400 text-slate-950">Join timer (${m.sharedTimer.mins}m)</button>` : ''}
           </div>`}
         </div>`;
+    }
+
+    function libSetMood(moodId) {
+      roomUI.roomMood = moodId === 'midnight' || moodId === 'dusk' ? moodId : 'golden';
+      if (typeof SaturnLibrary3D !== 'undefined' && SaturnLibrary3D.setMood) {
+        SaturnLibrary3D.setMood(roomUI.roomMood);
+      }
+      const mb = document.getElementById('lib-mood-bar');
+      if (mb) mb.innerHTML = libRenderMoodBarHtml();
+    }
+    function libRenderMoodBarHtml() {
+      const cur = roomUI.roomMood || 'golden';
+      return LIB_MOODS.map(md =>
+        `<button type="button" onclick="libSetMood('${md.id}')" title="${md.label} lighting" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold transition-colors ${cur === md.id ? 'bg-amber-500/28 text-amber-200 border border-amber-400/45' : 'text-slate-300 hover:bg-slate-800/80 border border-transparent'}">${md.icon} ${md.label}</button>`
+      ).join('');
+    }
+    function libRenderPetCardHtml() {
+      const me = roomMe();
+      const sh = ensureShopState();
+      const pending = (sh.chests.pending || []).length;
+      const petIt = shopItemBySlotVal('pet', me.look && me.look.pet);
+      if (!petIt) {
+        return `<div class="flex items-center justify-between gap-2 rounded-xl border border-dashed border-slate-300/80 dark:border-slate-700 p-2.5">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold">No companion active</div>
+            <div class="text-[10.5px] text-slate-400 truncate">${pending ? `🎁 ${pending} Relic Chest ready!` : 'Equip a pet to evolve while studying'}</div>
+          </div>
+          <button type="button" onclick="openShopModal('${pending ? 'chests' : 'companions'}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/18 text-amber-700 dark:text-amber-300 border border-amber-400/35 shrink-0">${pending ? 'Open' : 'Pick pet'}</button>
+        </div>`;
+      }
+      const info = petLevelInfo(petIt.val);
+      return `<div class="rounded-xl border border-amber-400/30 bg-amber-500/6 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-slate-900/80 border border-amber-400/35 flex items-center justify-center text-lg shrink-0">${petIt.icon}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">${escapeHtml(petIt.name)} <span class="text-[10px] font-bold text-amber-600 dark:text-amber-300">Lv ${info.level}</span></div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">Stage ${info.stage} · ${info.stageName}${pending ? ` · 🎁 ${pending}` : ''}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="petInteractPat('${me.id}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-200 hover:bg-amber-500/30">Pat</button>
+            <button type="button" onclick="openShopModal('${pending ? 'chests' : 'companions'}')" class="px-2 py-1 rounded-lg text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/15">${pending ? '🎁' : 'Evolve'}</button>
+          </div>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+          <div class="h-full rounded-full transition-all" style="width:${info.pct}%;background:linear-gradient(90deg,#a2601a,#e2a93f,#f4d58a);"></div>
+        </div>
+      </div>`;
     }
 
     // ---- Shared UI Blocks ----
@@ -7408,6 +9278,22 @@
       const lookThumb = document.getElementById('lib-look-thumb');
       if (lookThumb) lookThumb.innerHTML = libAvatarThumbSvg(me.look, 38);
 
+      const shopBalEl = document.getElementById('lib-shop-bal');
+      if (shopBalEl && typeof shopBalance === 'function') shopBalEl.textContent = `⭐ ${shopBalance()}`;
+
+      const chestBadgeEl = document.getElementById('lib-shop-chests');
+      if (chestBadgeEl && typeof ensureShopState === 'function') {
+        const cnt = (ensureShopState().chests.pending || []).length;
+        chestBadgeEl.textContent = cnt ? `🎁 ${cnt}` : '';
+        chestBadgeEl.classList.toggle('hidden', cnt === 0);
+      }
+
+      const petCardEl = document.getElementById('lib-pet-card');
+      if (petCardEl && typeof libRenderPetCardHtml === 'function') petCardEl.innerHTML = libRenderPetCardHtml();
+
+      const moodBarEl = document.getElementById('lib-mood-bar');
+      if (moodBarEl && typeof libRenderMoodBarHtml === 'function') moodBarEl.innerHTML = libRenderMoodBarHtml();
+
       const stWrap = document.getElementById('lib-study-together');
       if (stWrap) stWrap.innerHTML = renderStudyTogetherBlockHtml();
 
@@ -7549,6 +9435,7 @@
                 <button type="button" onclick="roomCopyCode()" title="Copy room code" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/20">${roomFmtCode(cur.code)} ⧉</button>
                 <button type="button" onclick="roomCopyInvite()" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Invite</button>
                 <button type="button" onclick="roomScrollToChat()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">💬 Chat <span id="lib-chat-unread-badge" class="${roomRt.unreadChat > 0 ? '' : 'hidden'} px-1.5 py-0 rounded-full text-[10px] font-bold bg-indigo-500 text-slate-950">${roomRt.unreadChat}</span></button>
+                <button type="button" onclick="openShopModal()" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-400/35 hover:bg-amber-500/25">🛍️ Shop · <span id="lib-shop-bal" class="tabular-nums">⭐ ${shopBalance()}</span><span id="lib-shop-chests" class="${(ensureShopState().chests.pending || []).length ? '' : 'hidden'} ml-0.5 px-1.5 py-0 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950">🎁 ${(ensureShopState().chests.pending || []).length}</span></button>
                 <button type="button" onclick="openRoomProfileModal()" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Settings</button>
               </div>
               <p id="lib-header-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">${online.length} here, ${studyingNow} studying</p>
@@ -7574,11 +9461,14 @@
 
               <!-- Top-right floating camera controls -->
               <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-                <button type="button" onclick="SaturnLibrary3D.focusMe()" class="px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-xs font-semibold border border-slate-700/80 backdrop-blur-md">Find me</button>
-                <button type="button" onclick="SaturnLibrary3D.wholeHall(false)" class="px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-xs font-semibold border border-slate-700/80 backdrop-blur-md">Whole hall</button>
-                <button type="button" onclick="SaturnLibrary3D.zoom(-2.5)" title="Zoom in" class="w-8 h-8 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-sm font-bold border border-slate-700/80 backdrop-blur-md">+</button>
-                <button type="button" onclick="SaturnLibrary3D.zoom(2.5)" title="Zoom out" class="w-8 h-8 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-slate-100 text-sm font-bold border border-slate-700/80 backdrop-blur-md">−</button>
+                <button type="button" onclick="SaturnLibrary3D.focusMe()" class="px-3 py-1.5 rounded-lg bg-slate-950/88 hover:bg-slate-900 text-slate-100 text-xs font-semibold border border-slate-700/80">Find me</button>
+                <button type="button" onclick="SaturnLibrary3D.wholeHall(false)" class="px-3 py-1.5 rounded-lg bg-slate-950/88 hover:bg-slate-900 text-slate-100 text-xs font-semibold border border-slate-700/80">Whole hall</button>
+                <button type="button" onclick="SaturnLibrary3D.zoom(-2.5)" title="Zoom in" class="w-8 h-8 rounded-lg bg-slate-950/88 hover:bg-slate-900 text-slate-100 text-sm font-bold border border-slate-700/80">+</button>
+                <button type="button" onclick="SaturnLibrary3D.zoom(2.5)" title="Zoom out" class="w-8 h-8 rounded-lg bg-slate-950/88 hover:bg-slate-900 text-slate-100 text-sm font-bold border border-slate-700/80">−</button>
               </div>
+
+              <!-- Bottom-right compact lighting mood bar -->
+              <div id="lib-mood-bar" class="absolute bottom-3 right-3 z-20 flex items-center gap-0.5 p-1 rounded-xl bg-slate-950/88 border border-slate-700/80">${libRenderMoodBarHtml()}</div>
             </div>
 
             <!-- Right Focus & Chat Panel (right beside the 3D Library) -->
@@ -7642,8 +9532,13 @@
                     <div class="text-[11px] text-slate-400 truncate">Skin, hair and clothes</div>
                   </div>
                 </div>
-                <button type="button" onclick="openAvatarLookModal()" class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-500 hover:bg-indigo-500/10">Change</button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="openShopModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/12">Shop</button>
+                  <button type="button" onclick="openAvatarLookModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-500 hover:bg-indigo-500/10">Change</button>
+                </div>
               </div>
+
+              <div id="lib-pet-card">${libRenderPetCardHtml()}</div>
 
               <div id="lib-study-together">${renderStudyTogetherBlockHtml()}</div>
               </div>
@@ -8313,8 +10208,10 @@
       cloud.applying = true;
       try {
         const theme = state.theme;
+        const prevPalette = state.palette;
         state = ensureExtras(data);
         if (theme) state.theme = theme;
+        if (!data || !data.palette) state.palette = prevPalette || 'saturn';
         saveState(state);
       } finally { cloud.applying = false; }
       cloudAdoptIdentity(meta);
@@ -8621,14 +10518,139 @@
     // =========================================================================
     // 4. THEME & UI UTILITIES
     // =========================================================================
+    const SATURN_PALETTES = [
+      {
+        id: 'saturn',
+        name: 'Saturn Gold',
+        short: 'Saturn',
+        swatchDark: 'linear-gradient(135deg, #0a0b1a 46%, #e2a93f 54%)',
+        swatchLight: 'linear-gradient(135deg, #f5f1e6 46%, #a2601a 54%)',
+        metaDark: '#0a0b1a',
+        metaLight: '#f5f1e6',
+        accentDark: '#e2a93f',
+        accentLight: '#a2601a',
+        accent2Dark: '#14b8a6',
+        accent2Light: '#0d9488'
+      },
+      {
+        id: 'sapphire',
+        name: 'Midnight Sapphire & Silver',
+        short: 'Sapphire',
+        swatchDark: 'linear-gradient(135deg, #070d1c 46%, #93c5fd 54%)',
+        swatchLight: 'linear-gradient(135deg, #edf2f8 46%, #1e40af 54%)',
+        metaDark: '#070d1c',
+        metaLight: '#edf2f8',
+        accentDark: '#93c5fd',
+        accentLight: '#1e40af',
+        accent2Dark: '#cbd5e1',
+        accent2Light: '#475569'
+      },
+      {
+        id: 'emerald',
+        name: 'Emerald Forest & Warm Brass',
+        short: 'Emerald',
+        swatchDark: 'linear-gradient(135deg, #0b241a 46%, #d4af63 54%)',
+        swatchLight: 'linear-gradient(135deg, #eef4f0 46%, #166534 54%)',
+        metaDark: '#071410',
+        metaLight: '#eef4f0',
+        accentDark: '#d4af63',
+        accentLight: '#166534',
+        accent2Dark: '#34d399',
+        accent2Light: '#9a7328'
+      },
+      {
+        id: 'rose',
+        name: 'Rose Quartz & Champagne Gold',
+        short: 'Rose',
+        swatchDark: 'linear-gradient(135deg, #241320 46%, #e8b4bc 54%)',
+        swatchLight: 'linear-gradient(135deg, #f8f1f3 46%, #9d415c 54%)',
+        metaDark: '#160d14',
+        metaLight: '#f8f1f3',
+        accentDark: '#e8b4bc',
+        accentLight: '#9d415c',
+        accent2Dark: '#e8cfa0',
+        accent2Light: '#a67c37'
+      },
+      {
+        id: 'nebula',
+        name: 'Deep Nebula Violet & Cyan',
+        short: 'Nebula',
+        swatchDark: 'linear-gradient(135deg, #1b1040 46%, #38e0e8 54%)',
+        swatchLight: 'linear-gradient(135deg, #f2effa 46%, #5b21b6 54%)',
+        metaDark: '#0d081d',
+        metaLight: '#f2effa',
+        accentDark: '#38e0e8',
+        accentLight: '#5b21b6',
+        accent2Dark: '#a78bfa',
+        accent2Light: '#0e7490'
+      }
+    ];
+
+    function getPaletteMeta(id) {
+      return SATURN_PALETTES.find(p => p.id === id) || SATURN_PALETTES[0];
+    }
+
+    function getThemeChartColors() {
+      const isDark = state.theme === 'dark';
+      const p = getPaletteMeta(state.palette);
+      const primary = isDark ? p.accentDark : p.accentLight;
+      const secondary = isDark ? p.accent2Dark : p.accent2Light;
+      const styles = getComputedStyle(document.documentElement);
+      const inkMuted = styles.getPropertyValue('--ink-muted').trim() || (isDark ? '#a39cb4' : '#6e6a82');
+      const inkSoft = styles.getPropertyValue('--ink-soft').trim() || (isDark ? '#cbd5e1' : '#475569');
+      const hexToRgba = (hex, a) => {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean, 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+      };
+      return {
+        primary,
+        primaryFill: hexToRgba(primary, isDark ? 0.22 : 0.18),
+        secondary,
+        secondaryFill: hexToRgba(secondary, isDark ? 0.14 : 0.12),
+        grid: isDark ? 'rgba(203, 213, 225, 0.14)' : 'rgba(100, 116, 139, 0.22)',
+        label: inkSoft,
+        muted: inkMuted
+      };
+    }
+
+    function renderPaletteControls() {
+      const isDark = state.theme === 'dark';
+      const current = getPaletteMeta(state.palette);
+      const wrap = document.getElementById('sidebar-palette-swatches');
+      const label = document.getElementById('sidebar-palette-label');
+      const cycleDot = document.getElementById('sidebar-palette-cycle-dot');
+      const cycleBtn = document.getElementById('sidebar-palette-cycle');
+      if (label) label.textContent = current.short;
+      if (cycleDot) cycleDot.style.background = isDark ? current.swatchDark : current.swatchLight;
+      if (cycleBtn) cycleBtn.title = `Theme: ${current.name} (click to switch)`;
+      if (wrap) {
+        wrap.innerHTML = SATURN_PALETTES.map(p => {
+          const active = p.id === current.id;
+          const bg = isDark ? p.swatchDark : p.swatchLight;
+          return `<button type="button" onclick="setPalette('${p.id}')" title="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)}" aria-pressed="${active ? 'true' : 'false'}" class="palette-swatch ${active ? 'is-active' : ''}" style="background:${bg};"></button>`;
+        }).join('');
+      }
+    }
+
     function applyTheme() {
       const root = document.documentElement;
       const isDark = state.theme === 'dark';
+      const palette = getPaletteMeta(state.palette);
+      state.palette = palette.id;
+
       root.classList.toggle('dark', isDark);
       root.classList.toggle('light', !isDark);
 
+      if (palette.id === 'saturn') {
+        root.removeAttribute('data-palette');
+      } else {
+        root.setAttribute('data-palette', palette.id);
+      }
+      try { localStorage.setItem('saturn_last_palette', palette.id); } catch (e) { /* ignore */ }
+
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0a0b1a' : '#f5f1e6');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? palette.metaDark : palette.metaLight);
 
       const lightBtn = document.getElementById('theme-btn-light');
       const darkBtn = document.getElementById('theme-btn-dark');
@@ -8646,10 +10668,26 @@
           ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/>'
           : '<path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>';
       }
+      renderPaletteControls();
       if (typeof renderMobileMoreSheet === 'function') {
         const sheet = document.getElementById('mobile-more-sheet');
         if (sheet && sheet.classList.contains('is-open')) renderMobileMoreSheet();
       }
+    }
+
+    function setPalette(paletteId) {
+      const next = getPaletteMeta(paletteId);
+      state.palette = next.id;
+      saveState();
+      applyTheme();
+      renderCurrentView();
+      if (typeof showToast === 'function') showToast(`${next.name} theme applied`);
+    }
+
+    function cyclePalette() {
+      const idx = SATURN_PALETTES.findIndex(p => p.id === state.palette);
+      const next = SATURN_PALETTES[(idx + 1) % SATURN_PALETTES.length];
+      setPalette(next.id);
     }
 
     function toggleTheme(forcedTheme) {
@@ -9622,6 +11660,7 @@
         h.completedDates.push(dateKey);
         AudioEngine.playUiSound('check');
         habitCelebrate(dateKey);
+        if (typeof petAwardHabitXp === 'function') petAwardHabitXp(dateKey);
       }
       saveState();
       renderCurrentView();
@@ -10136,9 +12175,9 @@
       const ctx = document.getElementById(canvasId);
       if (!ctx) return;
 
-      const isDark = state.theme === 'dark';
-      const gridColor = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(148,163,184,0.28)';
-      const labelColor = isDark ? '#cbd5e1' : '#475569';
+      const tc = getThemeChartColors();
+      const gridColor = tc.grid;
+      const labelColor = tc.label;
       const keys = Object.keys(PILLAR_META);
 
       activeCharts.push(new Chart(ctx, {
@@ -10150,19 +12189,19 @@
               label: 'Current',
               data: keys.map(k => state.pillars[k]?.current || 0),
               fill: true,
-              backgroundColor: 'rgba(226, 169, 63, 0.22)',
-              borderColor: '#e2a93f',
-              pointBackgroundColor: '#e2a93f',
+              backgroundColor: tc.primaryFill,
+              borderColor: tc.primary,
+              pointBackgroundColor: tc.primary,
               borderWidth: 2
             },
             {
               label: 'Ideal Target',
               data: keys.map(k => state.pillars[k]?.ideal || 0),
               fill: true,
-              backgroundColor: 'rgba(124, 92, 220, 0.12)',
-              borderColor: '#14b8a6',
+              backgroundColor: tc.secondaryFill,
+              borderColor: tc.secondary,
               borderDash: [4, 4],
-              pointBackgroundColor: '#14b8a6',
+              pointBackgroundColor: tc.secondary,
               borderWidth: 1.8
             }
           ]
@@ -10672,9 +12711,9 @@
     }
 
     function renderAnalyticsCharts() {
-      const isDark = state.theme === 'dark';
-      const textColor = isDark ? '#94a3b8' : '#64748b';
-      const gridColor = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(148,163,184,0.2)';
+      const tc = getThemeChartColors();
+      const textColor = tc.muted;
+      const gridColor = tc.grid;
 
       // 1. Weekly Bar Chart
       const past7 = getPastDateKeys(7);
@@ -10690,7 +12729,7 @@
             datasets: [{
               label: 'Habits Completed',
               data: counts7,
-              backgroundColor: '#e2a93f',
+              backgroundColor: tc.primary,
               borderRadius: 8,
               maxBarThickness: 36
             }]
@@ -10794,7 +12833,10 @@
         throw new Error('This file does not look like a Saturn backup.');
       }
 
-      const base = generateEmptyData(raw.theme === 'dark' || raw.theme === 'light' ? raw.theme : state.theme);
+      const base = generateEmptyData(
+        raw.theme === 'dark' || raw.theme === 'light' ? raw.theme : state.theme,
+        raw.palette && ['saturn', 'sapphire', 'emerald', 'rose', 'nebula'].includes(raw.palette) ? raw.palette : state.palette
+      );
 
       // Normalize Life Pillars
       if (raw.pillars && typeof raw.pillars === 'object') {
@@ -11014,8 +13056,9 @@
 
     function executeClearAllData() {
       const currentTheme = state.theme;
+      const currentPalette = state.palette;
       resetWorkspaceRuntimeState();
-      state = generateEmptyData(currentTheme);
+      state = generateEmptyData(currentTheme, currentPalette);
       saveState(state);
       closeModal();
       updateTimerDOM();
@@ -11038,9 +13081,11 @@
 
     function executeResetData() {
       const currentTheme = state.theme;
+      const currentPalette = state.palette;
       resetWorkspaceRuntimeState();
       state = ensureExtras(generateSampleData());
       state.theme = currentTheme;
+      state.palette = currentPalette;
       saveState(state);
       closeModal();
       updateTimerDOM();
@@ -12757,7 +14802,7 @@
         <div class="flex items-center justify-between gap-3 px-1">
           <div>
             <div class="font-display text-lg font-medium leading-tight" style="color: var(--ink);">Explore Saturn</div>
-            <div class="text-[11px] tabular-nums mt-0.5" style="color: var(--ink-muted);">Lv ${lv.level} ${escapeHtml(lv.name)} · ${lv.xp} XP · 🔥 ${getStudyStreaks().current}d</div>
+            <div class="text-[11px] tabular-nums mt-0.5" style="color: var(--ink-muted);">${lv.icon} Lv ${lv.level} ${escapeHtml(lv.name)} · ${lv.xp} XP · 🔥 ${getStudyStreaks().current}d</div>
           </div>
           <button type="button" onclick="toggleMobileMore(false)" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -mr-2 rounded-xl" style="color: var(--ink-muted);" aria-label="Close menu">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -12794,6 +14839,22 @@
           <div class="grid grid-cols-2 gap-1 p-1 rounded-xl border" style="background: var(--surface-recessed); border-color: var(--edge);">
             <button type="button" onclick="toggleTheme('light')" class="min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors" style="${!isDark ? 'background: var(--surface-solid); color: var(--ink); border: 1px solid var(--edge);' : 'color: var(--ink-muted);'}">Light Paper</button>
             <button type="button" onclick="toggleTheme('dark')" class="min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors" style="${isDark ? 'background: var(--surface-solid); color: var(--ink); border: 1px solid var(--edge);' : 'color: var(--ink-muted);'}">Dark Ink</button>
+          </div>
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wide" style="color: var(--ink-muted);">Theme Palette</span>
+              <span class="text-[11px]" style="color: var(--ink-soft);">${escapeHtml(getPaletteMeta(state.palette).name)}</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              ${SATURN_PALETTES.map(p => {
+                const active = p.id === state.palette;
+                const bg = isDark ? p.swatchDark : p.swatchLight;
+                return `<button type="button" onclick="setPalette('${p.id}')" aria-pressed="${active ? 'true' : 'false'}" class="flex flex-col items-center gap-1.5 py-2 px-1 rounded-xl border transition-colors" style="background:${active ? 'var(--accent-soft)' : 'var(--surface-recessed)'}; border-color:${active ? 'var(--accent-edge)' : 'var(--edge)'};">
+                  <span class="palette-swatch ${active ? 'is-active' : ''}" style="background:${bg}; width:22px; height:22px;"></span>
+                  <span class="text-[10px] font-medium truncate max-w-full" style="color:${active ? 'var(--ink)' : 'var(--ink-muted)'};">${escapeHtml(p.short)}</span>
+                </button>`;
+              }).join('')}
+            </div>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="toggleMobileMore(false); openShortcutsModal();" class="flex-1 min-h-[44px] rounded-xl glass-recessed text-xs font-medium" style="color: var(--ink-soft);">Shortcuts</button>
